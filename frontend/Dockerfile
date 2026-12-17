@@ -1,4 +1,6 @@
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
+
+RUN npm install -g npm@11.21.3 --no-audit --no-fund
 
 WORKDIR /app
 COPY package*.json ./
