@@ -11,13 +11,14 @@ FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system appgroup \
-    && useradd --system --gid appgroup --home-dir /app appuser
+    && groupadd --gid 10001 appgroup \
+    && useradd --uid 10001 --gid appgroup --no-create-home \
+       --home-dir /app --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
-COPY --from=build --chown=appuser:appgroup /workspace/target/parking-api-1.0.0.jar /app/app.jar
+COPY --from=build  /workspace/target/*.jar /app/app.jar
 
-USER appuser
+USER 10001:10001
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
