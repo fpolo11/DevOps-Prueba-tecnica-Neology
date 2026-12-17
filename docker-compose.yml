@@ -7,6 +7,15 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
     volumes:
       - parking_postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -24,7 +33,22 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
       FRONTEND_URL: http://localhost:${FRONTEND_PORT:-4200}
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    networks:
+      - web
+      - data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
     depends_on:
       database:
         condition: service_healthy
@@ -40,7 +64,21 @@ services:
     build:
       context: ./frontend
     ports:
-      - "${FRONTEND_PORT:-4200}:8080"
+      - "127.0.0.1:${FRONTEND_PORT:-4200}:8080"
+    networks:
+      - web
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
     depends_on:
       backend:
         condition: service_healthy
@@ -51,6 +89,10 @@ services:
       retries: 6
     restart: unless-stopped
 
+networks:
+  web:
+  data:
+    internal: true
+
 volumes:
   parking_postgres_data:
-
