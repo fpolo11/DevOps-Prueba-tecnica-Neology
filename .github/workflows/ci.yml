@@ -91,16 +91,21 @@ jobs:
           persist-credentials: false
 
       - name: Gitleaks - secretos en el historial
-        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git --redact -v /repo
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" git --redact -v /repo
 
       # Trivy resuelve el árbol Maven desde ~/.m2 (--offline-scan) para no depender de
-      # Maven Central durante el escaneo (evita fallos por 429).
+      # Maven Central durante el escaneo (evita fallos por 429). Caché propia: la del job
+      # backend no incluye los plugins que descarga dependency:go-offline.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      - name: Caché Maven del escaneo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: m2-security-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
 
       - name: Descargar dependencias Maven para el escaneo
         working-directory: backend
@@ -207,7 +212,7 @@ jobs:
       - name: Levantar stack con las imágenes escaneadas
         run: |
           docker compose config --quiet
-          docker compose up -d --no-build --wait --wait-timeout 180
+          docker compose up -d --no-build --pull never --wait --wait-timeout 180
 
       - name: Prueba funcional
         run: ./scripts/smoke-test.sh

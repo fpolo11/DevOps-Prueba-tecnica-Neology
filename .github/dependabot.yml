@@ -48,6 +48,12 @@ updates:
     groups:
       maven-minor-patch:
         update-types: [minor, patch]
+    # Versiones mayores (Spring Boot 4, Tomcat 11) requieren una spec aprobada.
+    ignore:
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.apache.tomcat.embed:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -59,3 +65,9 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    # Versiones mayores de Angular requieren una spec aprobada.
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
