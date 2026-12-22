@@ -119,19 +119,18 @@ secreto al arrancar, así que después de rotar hay que redesplegar sin reconstr
 
 ## Pendiente antes de producción
 
-- **`/tmp` escribible en Fargate:** ECS crea el volumen efímero con dueño root y modo 0755, y los
-  procesos corren con UID 10001 (backend) y 101 (nginx). Solución prevista para la spec 003:
-  `VOLUME ["/tmp"]` en ambos Dockerfiles, para que Fargate copie los permisos 1777 de Alpine.
-  Sin ese cambio, lo más probable es que las tareas fallen en el primer `apply` y el circuit
-  breaker las revierta.
+- **`/tmp` escribible en Fargate:** resuelto en las imágenes con `VOLUME ["/tmp"]` (spec 003),
+  para que Fargate copie los permisos 1777 de Alpine al volumen efímero. Falta verificarlo en una
+  cuenta real.
 - **HTTPS:** certificado ACM, listener 443 con `ELBSecurityPolicy-TLS13-1-2-2021-06` y
   redirección 80 → 443. Hoy solo hay HTTP.
 - **Usuario de aplicación:** crear en PostgreSQL un usuario con privilegios mínimos en lugar del
   usuario maestro.
 - **Endpoints de VPC:** interface endpoints para ECR, CloudWatch Logs y Secrets Manager, y egress
   acotado a sus prefijos en lugar de `0.0.0.0/0:443`.
-- **Otros:** VPC Flow Logs, WAF en el ALB y autenticación IAM en RDS. `/actuator` y las cabeceras
-  de nginx se tratan en la spec 003, y las alarmas en la 004.
+- **Otros:** VPC Flow Logs, WAF en el ALB y autenticación IAM en RDS. Las alarmas se tratan en la
+  spec 004. `/actuator` y las cabeceras de nginx ya están resueltos; riesgos y secretos en
+  `docs/seguridad.md`.
 - **Job `terraform` en CI (propuesto):** por cada raíz de `envs/*`, ejecutar `fmt -check`,
   `init -backend=false` y `validate`, más `plan` en `plan-check`, con la imagen fijada y
   `permissions: contents: read`. Agregarlo también a los `needs` de `publish` y una entrada

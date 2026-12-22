@@ -24,6 +24,7 @@
 | IaC | Módulos `network`, `database` y `app` (ECS Fargate, ALB, RDS, ECR, IAM mínimo) | `e5a4c59` |
 | IaC | Raíces `dev`, `prod` y `plan-check` con estado remoto S3 y lockfiles | `260e386` |
 | IaC | `infra/README.md` y validación de Terraform en la skill `validate` | `eb6f2bc` |
+| Seguridad | Imágenes, nginx y actuator endurecidos (spec 003) | `5b3a5df` |
 
 ## Features
 
@@ -32,7 +33,7 @@
 | 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
 | 001 | CI | Implementada | Build y pruebas, Gitleaks y Trivy (fs e imágenes) con gate CRITICAL, smoke test con Compose, publicación en GHCR sin reconstruir, Dependabot. Pendiente de primera ejecución en GitHub |
 | 002 | IaC AWS | Implementada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
-| 003 | Seguridad | Pendiente | `VOLUME ["/tmp"]` en ambos Dockerfiles (Fargate), H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
+| 003 | Seguridad | Implementada | `VOLUME ["/tmp"]`, perfil `postgres` en la imagen, actuator solo `health` y 404 en nginx, CSP y cabeceras, límite de cuerpo; resolución estática de `backend` justificada por Service Connect; `docs/seguridad.md` con secretos, rotación, escaneo y riesgos R1-R10 |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |
 | 005 | Recuperación | Pendiente | Backup y restauración de PostgreSQL comprobable, RPO/RTO, rollback, runbook del incidente |
 | 006 | Documentación | Pendiente | README, arquitectura, decisiones, CD propuesto (GitHub Actions + OIDC → ECR → ECS), evidencias |
