@@ -26,7 +26,7 @@ por commit y versión solo si todo lo anterior pasa.
 
 ## Diseño
 
-1. **Dependencias:** `<tomcat.version>10.1.58</tomcat.version>` (propiedad del parent, sin salto
+1. **Dependencias:** `<tomcat.version>10.1.63</tomcat.version>` (10.1.58 no se publicó en Maven Central; última de 10.1.x; propiedad del parent, sin salto
    mayor). CVE-2026-47884 en `.trivyignore` (raíz) con justificación y `exp:2027-03-31`.
 2. **Gate:** `--severity CRITICAL --ignore-unfixed --exit-code 1`; reporte HIGH,CRITICAL con
    `--exit-code 0` aparte. Mismo gate en fs e imágenes.
@@ -72,7 +72,7 @@ Descartado: `aquasecurity/trivy-action` y `gitleaks-action` (terceros, licencia/
 
 - [ ] CA1: workflow válido — `docker run --rm -v "$PWD:/repo:Z" -w /repo rhysd/actionlint:latest -color` → sin salida, exit 0.
 - [ ] CA2: actions por SHA e imágenes por digest — `grep -nE 'uses: [^@]+@[0-9a-f]{40} # v' .github/workflows/ci.yml` cubre todos los `uses:`; `grep -n 'X.Y.Z' .github/workflows/ci.yml` → vacío; `grep -nE '(gitleaks|trivy):[^@"]+$' .github/workflows/ci.yml` → vacío.
-- [ ] CA3: backend compila y prueba — `./scripts/verify.sh` → exit 0; `grep -n 'tomcat.version' backend/pom.xml` → `10.1.58`; `mvn -B -f backend/pom.xml dependency:tree -Dincludes=org.apache.tomcat.embed` → solo 10.1.58; log del backend en Compose → `Apache Tomcat/10.1.58`.
+- [ ] CA3: backend compila y prueba — `./scripts/verify.sh` → exit 0; `grep -n 'tomcat.version' backend/pom.xml` → `10.1.63`; `mvn -B -f backend/pom.xml dependency:tree -Dincludes=org.apache.tomcat.embed` → solo 10.1.63; log del backend en Compose → `Apache Tomcat/10.1.63`.
 - [ ] CA4: gate fs en verde — paso 2 de la skill `security-scan` (Trivy 0.77.0, `--offline-scan`, `--ignorefile /repo/.trivyignore`, `--skip-dirs` de `node_modules` y `target`, `~/.m2` montado `ro,z`) → exit 0.
 - [ ] CA5: gate negativo — mismo comando sobre una copia temporal con el pom anterior (`git show HEAD~1:backend/pom.xml` o `git stash` antes del commit) → exit 1 (8 CRITICAL de Tomcat).
 - [ ] CA6: excepción trazable — `cat .trivyignore` → `CVE-2026-47884` con justificación y `exp:2027-03-31`.

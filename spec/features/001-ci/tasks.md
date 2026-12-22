@@ -8,7 +8,7 @@
 
 ## Implementación
 
-- [ ] T1 `backend/pom.xml`: `<tomcat.version>10.1.58</tomcat.version>` en `<properties>`.
+- [x] T1 `backend/pom.xml`: `<tomcat.version>10.1.63</tomcat.version>` en `<properties>` (10.1.58 no publicada).
 - [ ] T2 `.trivyignore` (raíz): `CVE-2026-47884` con justificación (fix solo en Spring 7 / Boot 4,
   fuera de alcance) y `exp:2027-03-31`.
 - [ ] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
@@ -46,3 +46,10 @@
 
 | Comando | Resultado |
 |---|---|
+| `curl` a Maven Central `tomcat-embed-core-10.1.58.jar` | 404: versión no publicada (se usa 10.1.63) |
+| `./scripts/verify.sh` | exit 0; 4 tests, 0 fallas |
+| `mvn dependency:tree -Dincludes=org.apache.tomcat.embed` | core, el y websocket en 10.1.63 |
+| `docker compose up -d --build --wait` + `smoke-test.sh` | 3 servicios healthy; `SMOKE TEST CORRECTO` |
+| `docker compose logs backend \| grep 'Apache Tomcat'` | `Apache Tomcat/10.1.63` |
+| Trivy fs gate tras T1 | 1 CRITICAL restante: `spring-webmvc` CVE-2026-47884 (se cubre en T2) |
+| Trivy fs con el pom anterior (CA5) | exit 1; 9 CRITICAL de Tomcat |

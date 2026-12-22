@@ -19,7 +19,7 @@
 | # | Feature | Estado | Alcance principal |
 |---|---|---|---|
 | 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
-| 001 | CI | En implementación | Jobs backend, frontend y seguridad iniciados; Tomcat 10.1.58 y `.trivyignore`; imágenes con escaneo y smoke test; publicación con gate en GHCR; Dependabot |
+| 001 | CI | En implementación | Jobs backend, frontend y seguridad iniciados; Tomcat 10.1.63 y `.trivyignore`; imágenes con escaneo y smoke test; publicación con gate en GHCR; Dependabot |
 | 002 | IaC AWS | Pendiente | Terraform: VPC segmentada, ECS Fargate + ALB, RDS PostgreSQL, Secrets Manager, ECR, CloudWatch, variables `dev`/`prod`, estado remoto S3 |
 | 003 | Seguridad | Pendiente | H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |
