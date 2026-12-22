@@ -17,7 +17,7 @@ ejecución en GitHub.
 | Observabilidad | Métricas, correlación con el mismo id en nginx y backend, degradación con la base parada | Bucket `le="0.3"` sin placas; el mismo `X-Request-Id` en ambos logs; 500 a los 30 s con `HikariTimeouts` | [004](../spec/features/004-observabilidad/tasks.md) |
 | Alertas | `promtool check config`, `check rules` y `test rules` | `SUCCESS`, 17 reglas, con casos positivos y negativos | [004](../spec/features/004-observabilidad/tasks.md) |
 | Recuperación | Backup, restauración en un punto en el tiempo, 11 negativos y rollback local | Backup 2,2 s, restauración 2,1 s, `parking` intacta en todos los negativos; rollback en 58 s | [005](../spec/features/005-recuperacion/tasks.md) |
-| Documentación | Guía de evaluación en un clon limpio, enlaces, diagramas y workflow de ejemplo | Ver la spec 006 | [006](../spec/features/006-documentacion/tasks.md) |
+| Documentación | Guía de evaluación § 1-5 en un clon limpio, enlaces, diagramas y workflow de ejemplo | Arranque y § 3 con 3 servicios `healthy` y smoke correcto; `Plan: 63 to add`; 0 enlaces rotos (lychee y script); 3 diagramas renderizados; actionlint exit 0 y SHAs verificados. En la base `253aaf4` los scripts no son ejecutables | [006](../spec/features/006-documentacion/tasks.md) |
 
 En cada spec se ejecutaron además, sin regresiones, la skill `validate` (`verify.sh`, Compose con
 smoke test, actionlint, Terraform y `promtool`) y, cuando cambiaban dependencias, imágenes o

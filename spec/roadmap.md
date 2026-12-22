@@ -27,6 +27,7 @@
 | Seguridad | Imágenes, nginx y actuator endurecidos (spec 003) | `5b3a5df` |
 | Observabilidad | Métricas Prometheus, `X-Request-Id` nginx → backend, log JSON en nginx, reglas de SLO y alarmas de CloudWatch | `d66d0c3` |
 | Recuperación | Backup y restauración verificables de PostgreSQL, rollback de ECS por alarmas y backups de RDS conservados en prod | `6a08446` |
+| Documentación | `docs/README.md` como puerta de entrada, arquitectura, CD propuesto con OIDC y evidencias; aviso en el README de la raíz | `6e4c457` |
 
 ## Features
 
@@ -38,7 +39,7 @@
 | 003 | Seguridad | Implementada | `VOLUME ["/tmp"]`, perfil `postgres` en la imagen, actuator solo `health` y 404 en nginx, CSP y cabeceras, límite de cuerpo; resolución estática de `backend` justificada por Service Connect; `docs/seguridad.md` con secretos, rotación, escaneo y riesgos R1-R10 |
 | 004 | Observabilidad | Implementada | Métricas Prometheus con histogramas y pool Hikari, `X-Request-Id` validado de nginx al backend, log JSON en nginx, SLI/SLO con burn rate validados con `promtool`, alarmas de ALB y RDS, logs de Service Connect; `docs/observabilidad.md` |
 | 005 | Recuperación | Implementada | `backup-db.sh`/`restore-db.sh` con manifiesto y sha256, probados con 11 negativos; RPO/RTO por ambiente con tiempos medidos; rollback local medido (58 s); alarmas de despliegue con rollback en ECS; `docs/runbook.md` con el incidente y la plantilla de postmortem |
-| 006 | Documentación | Pendiente | README, arquitectura, decisiones, CD propuesto (GitHub Actions + OIDC → ECR → ECS), evidencias |
+| 006 | Documentación | Implementada | `docs/README.md` (arranque reproducible, guía con diferencias, preguntas de revisión), `docs/arquitectura.md` con Mermaid, `docs/cd.md` con workflow de ejemplo validado, `docs/evidencias.md`; guía § 1-5 ejecutada en un clon limpio |
 
 ## Deuda técnica (fuera de alcance actual)
 
@@ -54,11 +55,14 @@
 - Recuperación: copia de backups de RDS a otra región y backup lógico programado en AWS (tarea ECS con `pg_dump` a S3).
 - Recuperación: cron y rotación de dumps locales, y restauración *in situ* automatizada.
 - Recuperación: `statement_timeout`, `idle_in_transaction_session_timeout`, detección de fugas en Hikari y RDS Proxy.
+- Documentación: `smoke-test.sh` con health configurable y modo de solo lectura para usarlo contra un ambiente.
+- CD: workflow de despliegue de `docs/cd.md` y roles OIDC en Terraform (módulo aparte).
+- CI: comprobación de enlaces (lychee) y del arranque de `docs/README.md`.
 - Caché de Maven con BuildKit y JAR por capas; Maven Wrapper para fijar Maven en CI.
 - `verify-local-stack.sh` puede dejar procesos huérfanos (guarda el PID del subshell).
 - Detalle de vehículo: `finalize` sobre `paramMap` deja la carga activa y no marca OnPush.
 - Condición de carrera en registro de entrada y `ObjectOptimisticLockingFailureException` sin manejar (500).
 - `ddl-auto: update` en lugar de migraciones versionadas (Flyway).
-- Spring Boot 3.3, Angular 18 y Node 20 (local) fuera de soporte: plan de actualización.
+- Spring Boot 3.3 y Angular 18 fuera de soporte: plan de actualización.
 - Bundle inicial de 765 kB supera el budget de advertencia (750 kB).
 - No existe el tag `app-base-v1.0.0` que usa `GUIA_EVALUACION.md`; base de referencia: `253aaf4`.
