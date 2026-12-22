@@ -22,14 +22,21 @@ Ejecuta los pasos en orden y detente en el primero que falle. Reporta cada paso 
    ```bash
    docker run --rm -v "$PWD:/repo:Z" -w /repo rhysd/actionlint:latest -color
    ```
-4. **Terraform** (si existe `infra/`)
+4. **Terraform** (si existe `infra/`). Sin binario local, con la imagen fijada (misma que `infra/README.md`):
    ```bash
-   terraform -chdir=infra fmt -check -recursive
-   terraform -chdir=infra init -backend=false
-   terraform -chdir=infra validate
+   TF_IMAGE="hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f"
+   tf() { dir="$1"; shift; docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CHECKPOINT_DISABLE=1 \
+     -v "$PWD:/repo:Z" -w "/repo/$dir" "$TF_IMAGE" "$@"; }
+   tf infra fmt -check -recursive
+   for env in dev prod plan-check; do
+     tf "infra/envs/$env" init -backend=false -input=false && tf "infra/envs/$env" validate
+   done
+   tf infra/envs/plan-check plan -input=false   # sin cuenta AWS; nunca apply
+   rm -rf infra/envs/*/.terraform               # binarios del provider (ignorados por git)
    ```
 
 Reglas:
 - Nunca uses `docker compose down -v`: borra los datos de PostgreSQL.
+- Nunca ejecutes `terraform apply` ni `destroy`; `plan` solo en `infra/envs/plan-check`.
 - No imprimas el contenido de `.env` ni la salida de `docker compose config` sin `--quiet`.
 - Si un paso no aplica al cambio, márcalo OMITIDO en lugar de saltarlo en silencio.

@@ -40,11 +40,11 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 - [x] T6b `infra/envs/plan-check` (D7): sin backend, provider con `skip_*` y credenciales ficticias,
   módulos con valores de `dev`.
 - [x] T7 `.terraform.lock.hcl` por raíz (`dev`, `prod`, `plan-check`) con hashes `linux_amd64`.
-- [ ] T8 `infra/README.md`: comandos (local y Docker), bootstrap del bucket de estado, plan sin
+- [x] T8 `infra/README.md`: comandos (local y Docker), bootstrap del bucket de estado, plan sin
   credenciales, cómo rotar el secreto de BD (redespliegue forzado), costes orientativos, HTTPS como requisito de prod,
   job `terraform` de CI propuesto (D6) y lo no aplicado.
-- [ ] T9 `.claude/skills/validate/SKILL.md`: paso 4 recorre `infra/envs/*` (fmt recursivo desde `infra`).
-- [ ] T10 D6=a: sin cambios en `ci.yml` ni en `dependabot.yml`; job `terraform` documentado en T8.
+- [x] T9 `.claude/skills/validate/SKILL.md`: paso 4 recorre `infra/envs/*` (fmt recursivo desde `infra`).
+- [x] T10 D6=a: sin cambios en `ci.yml` ni en `dependabot.yml`; job `terraform` documentado en T8.
 - [x] T11 Trivy `config` sobre `infra/`: corregir por diseño o añadir excepciones en línea
   (`#trivy:ignore:<ID>`) sobre el recurso concreto, con justificación; nunca por ID en `.trivyignore`.
 
@@ -81,3 +81,6 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 | `dev` vs `prod` | `versions`, `providers`, `variables`, `main`, `outputs` idénticos; `backend.tf` difiere solo en `key` |
 | Lockfiles | 3 raíces: `hashicorp/aws` 6.75.0, 1 `h1:` (linux_amd64) y 16 `zh:` |
 | Trivy `config` y gate `fs` como CI, con las raíces | exit 0 y exit 0; 0 HIGH/CRITICAL sin excepción |
+| Skill `validate` paso 4 ejecutado tal como está escrito (T9) | `fmt` exit 0; `validate` OK en `dev`, `prod` y `plan-check`; `Plan: 57 to add` |
+| `fmt -check -recursive` literal desde `plan-check` | exit 0 |
+| T10 (D6=a) | `ci.yml` y `dependabot.yml` sin cambios; job `terraform` propuesto en `infra/README.md` |
