@@ -114,7 +114,8 @@ Para recibir avisos, pasar `-var 'alarm_actions=["<arn-del-tema-sns>"]'`.
 - **Burn rate rápido:** avisa en minutos ante un aumento de errores, sin esperar a que se agote el
   budget. El lento detecta degradaciones sostenidas pequeñas.
 - **Healthchecks:** la readiness (Compose y ECS) y el health check del ALB sacan de servicio una
-  tarea enferma, y el circuit breaker de ECS revierte un despliegue que no queda sano.
+  tarea enferma, y el circuit breaker de ECS revierte un despliegue que no queda sano. Las alarmas
+  de 5xx y p95 del ALB revierten además un despliegue con tareas sanas que da errores.
 - **Prueba sintética:** `scripts/smoke-test.sh` recorre el flujo completo y se puede programar
   periódicamente contra cada ambiente (propuesta; no está implementado).
 
@@ -122,6 +123,22 @@ Prueba real en local: con PostgreSQL detenido (`docker compose stop database`), 
 devolvió 500 a los 30 s (timeout del pool). El mismo `requestId` apareció en dos líneas ERROR del
 backend, el contador `outcome="SERVER_ERROR"` subió de 0 a 1 y `hikaricp_connections_timeout_total`
 llegó a 1, lo que dispararía `HikariTimeouts` y, con tráfico sostenido, `DisponibilidadBurnRateRapido`.
+
+## Escenario de incidente
+
+Para el incidente de la prueba (tras un despliegue, errores parciales, más latencia y un crecimiento
+repentino de conexiones en PostgreSQL), estas son las señales en el orden en que deberían aparecer:
+
+1. `HikariPendientes` y `<name>-rds-connections`: el pool se agota y las conexiones crecen, antes
+   de los errores.
+2. `HikariTimeouts`, `LatenciaP95Alta` y `<name>-alb-latency-p95`: las peticiones esperan conexión
+   hasta el timeout de 30 s.
+3. `DisponibilidadBurnRateRapido` y `<name>-alb-5xx-rate`: los timeouts se convierten en 5xx.
+   La alarma de 5xx dispara el rollback automático del despliegue en ECS.
+
+Para correlacionar: `upstream_status` y `upstream_response_time` en el log de nginx, y las líneas
+ERROR del backend con el mismo `request_id`. El triage, la contención, la comunicación y el
+postmortem están en [`runbook.md`](runbook.md#4-incidente-errores-parciales-y-conexiones-en-aumento-tras-un-despliegue).
 
 ## Límites conocidos
 

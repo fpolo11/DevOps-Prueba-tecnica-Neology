@@ -108,9 +108,11 @@ CI publica las imágenes en GHCR y la infraestructura las toma de ECR. En el pri
    `crane copy ghcr.io/<owner>/parking-backend:sha-<7> <ecr_backend>:sha-<7>` (igual con el frontend).
 3. Aplicar con ese tag: `terraform apply -var image_tag=sha-<7>`.
 
-Versiones siguientes: copiar el nuevo tag y aplicar con `-var image_tag`. El circuit breaker de ECS
-revierte automáticamente un despliegue cuyas tareas no quedan sanas. El rollback manual consiste en
-aplicar el tag anterior: los tags de ECR son inmutables. El CD automatizado (GitHub Actions con OIDC,
+Versiones siguientes: copiar el nuevo tag y aplicar con `-var image_tag`. ECS revierte
+automáticamente un despliegue en dos casos: si sus tareas no quedan sanas (circuit breaker) y si
+saltan las alarmas de 5xx o de p95 del ALB durante el despliegue (bloque `alarms`). El rollback
+manual consiste en aplicar el tag anterior, porque los tags de ECR son inmutables. Criterios,
+tiempos, restauración con PITR y respuesta a incidentes: [`docs/runbook.md`](../docs/runbook.md). El CD automatizado (GitHub Actions con OIDC,
 ECR y ECS) se describe en la spec 006.
 
 **Rotación del secreto de BD:** RDS rota la contraseña en Secrets Manager. Las tareas leen el
@@ -143,4 +145,5 @@ secreto al arrancar, así que después de rotar hay que redesplegar sin reconstr
 - Que el volumen efímero `/tmp` de Fargate admita escritura con los UID 10001 y 101.
 - Los health checks del ALB, la descarga desde ECR y la rotación del secreto.
 - Que las alarmas de CloudWatch y los logs de Service Connect se comporten como se espera.
+- El rollback de ECS por alarmas, la restauración con PITR y el failover Multi-AZ.
 - Los costos. Estimación orientativa para dev: unos USD 80 al mes (NAT, ALB, RDS micro y 2 tareas).

@@ -26,6 +26,7 @@
 | IaC | `infra/README.md` y validación de Terraform en la skill `validate` | `eb6f2bc` |
 | Seguridad | Imágenes, nginx y actuator endurecidos (spec 003) | `5b3a5df` |
 | Observabilidad | Métricas Prometheus, `X-Request-Id` nginx → backend, log JSON en nginx, reglas de SLO y alarmas de CloudWatch | `d66d0c3` |
+| Recuperación | Backup y restauración verificables de PostgreSQL, rollback de ECS por alarmas y backups de RDS conservados en prod | `6a08446` |
 
 ## Features
 
@@ -36,7 +37,7 @@
 | 002 | IaC AWS | Implementada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
 | 003 | Seguridad | Implementada | `VOLUME ["/tmp"]`, perfil `postgres` en la imagen, actuator solo `health` y 404 en nginx, CSP y cabeceras, límite de cuerpo; resolución estática de `backend` justificada por Service Connect; `docs/seguridad.md` con secretos, rotación, escaneo y riesgos R1-R10 |
 | 004 | Observabilidad | Implementada | Métricas Prometheus con histogramas y pool Hikari, `X-Request-Id` validado de nginx al backend, log JSON en nginx, SLI/SLO con burn rate validados con `promtool`, alarmas de ALB y RDS, logs de Service Connect; `docs/observabilidad.md` |
-| 005 | Recuperación | Pendiente | Backup y restauración de PostgreSQL comprobable, RPO/RTO, rollback, runbook del incidente |
+| 005 | Recuperación | Implementada | `backup-db.sh`/`restore-db.sh` con manifiesto y sha256, probados con 11 negativos; RPO/RTO por ambiente con tiempos medidos; rollback local medido (58 s); alarmas de despliegue con rollback en ECS; `docs/runbook.md` con el incidente y la plantilla de postmortem |
 | 006 | Documentación | Pendiente | README, arquitectura, decisiones, CD propuesto (GitHub Actions + OIDC → ECR → ECS), evidencias |
 
 ## Deuda técnica (fuera de alcance actual)
@@ -50,6 +51,9 @@
 - Observabilidad: trazas distribuidas (OpenTelemetry o X-Ray), logs JSON en el backend y paneles de Grafana.
 - Observabilidad: SNS en `alarm_actions` y prueba sintética periódica (CloudWatch Synthetics).
 - Observabilidad: enmascarar la placa en el campo `uri` del log de nginx (R11).
+- Recuperación: copia de backups de RDS a otra región y backup lógico programado en AWS (tarea ECS con `pg_dump` a S3).
+- Recuperación: cron y rotación de dumps locales, y restauración *in situ* automatizada.
+- Recuperación: `statement_timeout`, `idle_in_transaction_session_timeout`, detección de fugas en Hikari y RDS Proxy.
 - Caché de Maven con BuildKit y JAR por capas; Maven Wrapper para fijar Maven en CI.
 - `verify-local-stack.sh` puede dejar procesos huérfanos (guarda el PID del subshell).
 - Detalle de vehículo: `finalize` sobre `paramMap` deja la carga activa y no marca OnPush.
