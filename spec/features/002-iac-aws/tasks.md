@@ -34,12 +34,12 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
   (backend servidor con alias `backend:8080`, frontend cliente); target group tipo `ip`, health
   check `/` en 8080, `deregistration_delay = 30`; `DB_URL` con `aws_db_instance.address`;
   `secrets` con `<arn>:username::` y `<arn>:password::`; `map_public_ip_on_launch = false`.
-- [ ] T6 `infra/envs/dev` y `infra/envs/prod`: `versions.tf`, `providers.tf` (`default_tags`),
+- [x] T6 `infra/envs/dev` y `infra/envs/prod`: `versions.tf`, `providers.tf` (`default_tags`),
   `backend.tf` (S3 + `use_lockfile`), `backend.hcl.example`, `main.tf`,
   `variables.tf`, `outputs.tf`, `terraform.tfvars` sin secretos.
-- [ ] T6b `infra/envs/plan-check` (D7): sin backend, provider con `skip_*` y credenciales ficticias,
+- [x] T6b `infra/envs/plan-check` (D7): sin backend, provider con `skip_*` y credenciales ficticias,
   módulos con valores de `dev`.
-- [ ] T7 `.terraform.lock.hcl` por raíz (`dev`, `prod`, `plan-check`) con hashes `linux_amd64`.
+- [x] T7 `.terraform.lock.hcl` por raíz (`dev`, `prod`, `plan-check`) con hashes `linux_amd64`.
 - [ ] T8 `infra/README.md`: comandos (local y Docker), bootstrap del bucket de estado, plan sin
   credenciales, cómo rotar el secreto de BD (redespliegue forzado), costes orientativos, HTTPS como requisito de prod,
   job `terraform` de CI propuesto (D6) y lo no aplicado.
@@ -70,3 +70,14 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 | Hallazgo: Trivy 0.77 y `AWS-0107` | HIGH y solo puertos sensibles (22 sí, 5432 no); ingress a 5432 y RDS público no son CRITICAL → cubiertos por CA5 |
 | Hallazgo: reglas con `security_group_id` por variable | Trivy no las evalúa → la regla 5432 se movió al módulo `database` |
 | Gate `fs` como el job `security` de CI (repo + `infra/`) | exit 0 |
+| `init -backend=false` + `validate` en `dev`, `prod` y `plan-check` (CA2) | `Success! The configuration is valid.` x3; provider `hashicorp/aws` 6.75.0 |
+| `plan` en `plan-check` tras `init -backend=false`, sin cuenta (CA4) | `Plan: 57 to add, 0 to change, 0 to destroy.` (sin `-refresh=false`) |
+| CA5 sobre `show -json` del plan | RDS `publicly_accessible=false`, `storage_encrypted=true`, `manage_master_user_password=true`, sin `password`; ECS `assign_public_ip=false` x2; subredes públicas `map_public_ip_on_launch=false`; tabla aislada sin rutas |
+| CA6 `grep 0.0.0.0/0 infra/modules` | SG: solo ingress 80 del ALB y egress 443 de tareas (con excepción en línea); el resto son rutas IGW/NAT |
+| CA7 `grep` de secretos y `random_password`; Gitleaks `dir infra` | vacío; `no leaks found` (credenciales `mock-*` de `plan-check` no se detectan como secreto) |
+| CA8 `grep '"*"'` y políticas gestionadas | solo `ecr:GetAuthorizationToken`; ninguna política gestionada |
+| CA11 `diff` de `terraform.tfvars` dev/prod | 28 líneas difieren (CIDR, NAT, clase, Multi-AZ, backups, protección, réplicas, logs, Insights) |
+| CA12 en código (`container_definitions` es desconocido en el plan) | `readonlyRootFilesystem`, `stopTimeout=30`, perfil `postgres`, `sslmode=require`, `DB_PASSWORD` por `valueFrom`, `awslogs` |
+| `dev` vs `prod` | `versions`, `providers`, `variables`, `main`, `outputs` idénticos; `backend.tf` difiere solo en `key` |
+| Lockfiles | 3 raíces: `hashicorp/aws` 6.75.0, 1 `h1:` (linux_amd64) y 16 `zh:` |
+| Trivy `config` y gate `fs` como CI, con las raíces | exit 0 y exit 0; 0 HIGH/CRITICAL sin excepción |

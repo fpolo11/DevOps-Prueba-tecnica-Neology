@@ -1,0 +1,3 @@
+# Copiar a backend.hcl (ignorado por git) con el bucket creado en el bootstrap (ver infra/README.md).
+bucket = "<id-cuenta>-parking-tfstate"
+region = "us-east-1"
