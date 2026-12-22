@@ -135,6 +135,14 @@ resource "aws_ecs_service" "backend" {
     rollback = true
   }
 
+  # El circuit breaker solo revierte si las tareas no quedan sanas. Estas alarmas revierten
+  # también un despliegue con tareas sanas que devuelve 5xx o latencia alta (docs/runbook.md).
+  alarms {
+    enable      = true
+    rollback    = true
+    alarm_names = local.deployment_alarm_names
+  }
+
   service_connect_configuration {
     enabled   = true
     namespace = aws_service_discovery_http_namespace.this.arn
@@ -184,6 +192,14 @@ resource "aws_ecs_service" "frontend" {
   deployment_circuit_breaker {
     enable   = true
     rollback = true
+  }
+
+  # El circuit breaker solo revierte si las tareas no quedan sanas. Estas alarmas revierten
+  # también un despliegue con tareas sanas que devuelve 5xx o latencia alta (docs/runbook.md).
+  alarms {
+    enable      = true
+    rollback    = true
+    alarm_names = local.deployment_alarm_names
   }
 
   # Solo cliente: consume el alias backend:8080.

@@ -92,3 +92,11 @@ resource "aws_cloudwatch_metric_alarm" "alb_latency_p95" {
     TargetGroup  = aws_lb_target_group.frontend.arn_suffix
   }
 }
+
+locals {
+  # Alarmas que ECS vigila durante cada despliegue para revertirlo (bloque alarms de ecs.tf).
+  deployment_alarm_names = [
+    aws_cloudwatch_metric_alarm.alb_5xx_rate.alarm_name,
+    aws_cloudwatch_metric_alarm.alb_latency_p95.alarm_name,
+  ]
+}

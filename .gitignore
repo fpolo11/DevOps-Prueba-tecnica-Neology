@@ -9,6 +9,9 @@
 .env.*
 !.env.example
 
+# --- Backups locales de PostgreSQL (contienen placas) ---
+backups/
+
 backend/target/
 frontend/node_modules/
 frontend/dist/

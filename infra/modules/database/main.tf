@@ -65,6 +65,8 @@ resource "aws_db_instance" "this" {
   deletion_protection       = var.deletion_protection
   skip_final_snapshot       = !var.deletion_protection
   final_snapshot_identifier = var.deletion_protection ? "${var.name}-final" : null
+  # Con protección (prod), los backups automáticos y el PITR sobreviven al borrado de la instancia.
+  delete_automated_backups = !var.deletion_protection
 
   tags = { Name = var.name }
 }
