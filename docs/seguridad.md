@@ -9,7 +9,7 @@ Decisiones y evidencia en `spec/features/001-ci/`, `002-iac-aws/` y `003-segurid
 |---|---|
 | Imágenes | Usuario no root con UID numérico (backend 10001, nginx 101); JAR propiedad de root, solo lectura para el proceso; bases fijadas por `tag@sha256` |
 | Compose | `read_only` con `tmpfs` solo en `/tmp`; `cap_drop: ALL` y `no-new-privileges`; red `data` interna entre backend y PostgreSQL; puertos publicados solo en `127.0.0.1`; límites de CPU y memoria |
-| Aplicación | Actuator expone solo `health` (liveness y readiness) y nginx responde 404 en `/actuator`; consola H2 solo en el perfil local por defecto; la imagen fija el perfil `postgres` y falla sin base de datos configurada |
+| Aplicación | Actuator expone solo `health` (liveness y readiness) y `prometheus` (métricas sin datos personales, solo accesible en la red interna) y nginx responde 404 en `/actuator`; consola H2 solo en el perfil local por defecto; la imagen fija el perfil `postgres` y falla sin base de datos configurada |
 | nginx | `server_tokens off`, `client_max_body_size 16k`, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` |
 | CI | `permissions: contents: read` en el workflow; `packages: write` solo en el job `publish`; actions fijadas por SHA; `persist-credentials: false` |
 | AWS | ECS en subredes privadas sin IP pública; RDS en subredes aisladas, cifrado y con TLS obligatorio; security groups encadenados ALB → frontend → backend → RDS; rol de ejecución limitado a sus repositorios ECR, sus log groups y el ARN del secreto; roles de tarea sin permisos |
@@ -73,12 +73,13 @@ justificación y fecha `exp:`, o en línea (`#trivy:ignore:<ID>`) sobre el recur
 | R2 | Tráfico HTTP sin TLS | El ALB solo tiene listener 80 | ACM, listener 443 con TLS 1.2+, redirección 80 → 443 y cabecera HSTS | Pendiente antes de prod |
 | R3 | CVE-2026-47884 en `spring-webmvc` 6.1.14 | Trivy fs; el fix solo existe en Spring Framework 7 (Spring Boot 4) | Excepción en `.trivyignore` con `exp:2027-03-31`; actualización mayor planificada | Aceptado con fecha |
 | R4 | La app usa el usuario maestro de RDS; tras rotar, fallan conexiones nuevas hasta redesplegar | `manage_master_user_password` + `secrets` de ECS | Usuario de aplicación con privilegios mínimos y redespliegue automático tras `RotationSucceeded` | Pendiente antes de prod |
-| R5 | `/actuator` (`info`) y consola H2 accesibles desde fuera | nginx hacía proxy de `/actuator/`; H2 en el perfil por defecto | `health` únicamente, 404 en nginx, perfil `postgres` en la imagen | Mitigado |
+| R5 | `/actuator` (`info`) y consola H2 accesibles desde fuera | nginx hacía proxy de `/actuator/`; H2 en el perfil por defecto | Solo `health` y `prometheus`, 404 en nginx, perfil `postgres` en la imagen | Mitigado |
 | R6 | Vulnerabilidades HIGH con fix que no bloquean el pipeline | Trivy: 38 en la imagen del backend, 32 en la del frontend | Reporte en cada ejecución y PRs de Dependabot | Aceptado |
 | R7 | CSP con `style-src 'unsafe-inline'` | Angular Material inyecta estilos en tiempo de ejecución | `script-src 'self'` sin excepciones; `inlineCritical: false`. Mejora posible: CSP con nonce | Aceptado |
 | R8 | Secreto visible en local con `docker compose config` o `docker inspect` | Variables de entorno de Compose | Solo usar `config --quiet`. Mejora: `secrets:` de Compose y `*_FILE` | Aceptado (solo local) |
 | R9 | Parche temporal de `brotli-libs` sobre la imagen de nginx | CVE-2026-111497 sin corregir en la imagen base | `apk add` acotado; se retira con el siguiente digest de Dependabot | Temporal |
 | R10 | nginx resuelve `backend` solo al arrancar | Resolución estática en `nginx.conf` | Compatible con Service Connect (`/etc/hosts`). En Compose, reiniciar el frontend si se recrea el backend | Aceptado |
+| R11 | La placa aparece en el campo `uri` del log de nginx (`/neo/vehiculos/{placa}`) | `log_format json` registra la URI completa | Las métricas y el log del backend usan la plantilla de ruta; retención de 7 o 30 días. Mejora: registrar `$uri` enmascarado con un `map` | Aceptado |
 
 ## Pendiente
 

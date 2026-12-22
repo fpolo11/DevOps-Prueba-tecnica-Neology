@@ -18,8 +18,8 @@ Internet ──► ALB :80 (subredes públicas)
 | Ruta | Contenido |
 |---|---|
 | `modules/network` | VPC en 2 AZ con subredes públicas, privadas y aisladas, NAT (`single_nat_gateway`), endpoint S3 |
-| `modules/database` | RDS PostgreSQL 16 cifrado, no público, TLS obligatorio, contraseña gestionada por RDS en Secrets Manager |
-| `modules/app` | ECR inmutable, ECS Fargate, ALB, Service Connect, IAM mínimo, security groups encadenados, logs |
+| `modules/database` | RDS PostgreSQL 16 cifrado, no público, TLS obligatorio, contraseña gestionada por RDS en Secrets Manager, alarmas de CPU, conexiones y almacenamiento |
+| `modules/app` | ECR inmutable, ECS Fargate, ALB, Service Connect, IAM mínimo, security groups encadenados, logs (también del proxy de Service Connect) y alarmas del ALB |
 | `envs/dev`, `envs/prod` | Raíces por ambiente: estado remoto S3 propio y `terraform.tfvars` sin secretos |
 | `envs/plan-check` | Raíz sin backend y con credenciales ficticias para validar y planificar sin cuenta. Reutiliza `dev` por enlaces simbólicos. **Nunca aplicar desde aquí** |
 
@@ -43,7 +43,7 @@ cd infra/envs/plan-check
 terraform fmt -check -recursive   # todo infra/: terraform -chdir=../.. fmt -check -recursive
 terraform init -backend=false
 terraform validate
-terraform plan        # Plan: 57 to add, 0 to change, 0 to destroy.
+terraform plan        # Plan: 63 to add, 0 to change, 0 to destroy.
 ```
 
 En `envs/dev` y `envs/prod` se validan `init -backend=false` y `validate`; su `plan` requiere el
@@ -128,8 +128,8 @@ secreto al arrancar, así que después de rotar hay que redesplegar sin reconstr
   usuario maestro.
 - **Endpoints de VPC:** interface endpoints para ECR, CloudWatch Logs y Secrets Manager, y egress
   acotado a sus prefijos en lugar de `0.0.0.0/0:443`.
-- **Otros:** VPC Flow Logs, WAF en el ALB y autenticación IAM en RDS. Las alarmas se tratan en la
-  spec 004. `/actuator` y las cabeceras de nginx ya están resueltos; riesgos y secretos en
+- **Otros:** VPC Flow Logs, WAF en el ALB y autenticación IAM en RDS. Las alarmas de CloudWatch ya están
+  definidas (`alarm_actions` vacío hasta configurar SNS; ver `docs/observabilidad.md`). `/actuator` y las cabeceras de nginx ya están resueltos; riesgos y secretos en
   `docs/seguridad.md`.
 - **Job `terraform` en CI (propuesto):** por cada raíz de `envs/*`, ejecutar `fmt -check`,
   `init -backend=false` y `validate`, más `plan` en `plan-check`, con la imagen fijada y
@@ -142,4 +142,5 @@ secreto al arrancar, así que después de rotar hay que redesplegar sin reconstr
 - Que Service Connect resuelva `backend` antes de que nginx arranque.
 - Que el volumen efímero `/tmp` de Fargate admita escritura con los UID 10001 y 101.
 - Los health checks del ALB, la descarga desde ECR y la rotación del secreto.
+- Que las alarmas de CloudWatch y los logs de Service Connect se comporten como se espera.
 - Los costos. Estimación orientativa para dev: unos USD 80 al mes (NAT, ALB, RDS micro y 2 tareas).

@@ -25,6 +25,7 @@
 | IaC | Raíces `dev`, `prod` y `plan-check` con estado remoto S3 y lockfiles | `260e386` |
 | IaC | `infra/README.md` y validación de Terraform en la skill `validate` | `eb6f2bc` |
 | Seguridad | Imágenes, nginx y actuator endurecidos (spec 003) | `5b3a5df` |
+| Observabilidad | Métricas Prometheus, `X-Request-Id` nginx → backend, log JSON en nginx, reglas de SLO y alarmas de CloudWatch | `d66d0c3` |
 
 ## Features
 
@@ -34,7 +35,7 @@
 | 001 | CI | Implementada | Build y pruebas, Gitleaks y Trivy (fs e imágenes) con gate CRITICAL, smoke test con Compose, publicación en GHCR sin reconstruir, Dependabot. Pendiente de primera ejecución en GitHub |
 | 002 | IaC AWS | Implementada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
 | 003 | Seguridad | Implementada | `VOLUME ["/tmp"]`, perfil `postgres` en la imagen, actuator solo `health` y 404 en nginx, CSP y cabeceras, límite de cuerpo; resolución estática de `backend` justificada por Service Connect; `docs/seguridad.md` con secretos, rotación, escaneo y riesgos R1-R10 |
-| 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |
+| 004 | Observabilidad | Implementada | Métricas Prometheus con histogramas y pool Hikari, `X-Request-Id` validado de nginx al backend, log JSON en nginx, SLI/SLO con burn rate validados con `promtool`, alarmas de ALB y RDS, logs de Service Connect; `docs/observabilidad.md` |
 | 005 | Recuperación | Pendiente | Backup y restauración de PostgreSQL comprobable, RPO/RTO, rollback, runbook del incidente |
 | 006 | Documentación | Pendiente | README, arquitectura, decisiones, CD propuesto (GitHub Actions + OIDC → ECR → ECS), evidencias |
 
@@ -43,9 +44,12 @@
 - IaC: condición `aws:SourceAccount` en la trust policy de los roles de ECS.
 - IaC: `name_prefix` + `create_before_destroy` en el parameter group de RDS y el target group del ALB.
 - IaC: descripción ASCII en la regla de lifecycle de ECR.
-- IaC: logs del proxy de Service Connect en CloudWatch (004).
 - IaC: `validation` que rechace el marcador `image_tag = "sha-0000000"` en `apply`.
 - IaC: job `terraform` en CI y Dependabot `terraform` (propuestos en `infra/README.md`).
+- Observabilidad: paso `promtool` en CI y seguimiento del digest de `prom/prometheus` por Dependabot.
+- Observabilidad: trazas distribuidas (OpenTelemetry o X-Ray), logs JSON en el backend y paneles de Grafana.
+- Observabilidad: SNS en `alarm_actions` y prueba sintética periódica (CloudWatch Synthetics).
+- Observabilidad: enmascarar la placa en el campo `uri` del log de nginx (R11).
 - Caché de Maven con BuildKit y JAR por capas; Maven Wrapper para fijar Maven en CI.
 - `verify-local-stack.sh` puede dejar procesos huérfanos (guarda el PID del subshell).
 - Detalle de vehículo: `finalize` sobre `paramMap` deja la carga activa y no marca OnPush.
