@@ -23,12 +23,12 @@
   `$RUNNER_TEMP` + `trivy image --input` (reporte + gate), tar como artifact (1 día), `.env`
   aleatorio enmascarado, `compose up --no-build --wait --wait-timeout 180`, smoke test, logs en
   fallo, `down -v` siempre; `timeout-minutes: 25`.
-- [ ] T6 `ci.yml` job `publish`: `needs` de 4 jobs, `if` push a main/tags `v*`, `packages: write`
+- [x] T6 `ci.yml` job `publish`: `needs` de 4 jobs, `if` push a main/tags `v*`, `packages: write`
   local, descarga del artifact, `docker load`, re-tag con `metadata-action` (tags `sha-`, SemVer)
   y `docker push` sin reconstruir.
 - [x] T6b `ci.yml` job `security`: `timeout-minutes: 15`; digest de Trivy también en la skill `security-scan`.
 - [ ] T7 `.github/dependabot.yml`: 6 entradas semanales (actions, docker x2, docker-compose, maven, npm).
-- [ ] T8 Versionado (Conventional Commits → SemVer → tags de imagen) resumido en `spec.md`.
+- [x] T8 Versionado (Conventional Commits → SemVer → tags de imagen) resumido en `spec.md`.
 
 ## Resultados esperados de escaneo
 
@@ -72,3 +72,7 @@
 | `.env` efímero (`umask 077`, `openssl rand`) + `up --no-build --wait --wait-timeout 180` + smoke (CA9) | `.env` con permisos 600; 3 servicios healthy con imágenes `:ci`; `SMOKE TEST CORRECTO` |
 | `docker compose config --quiet` sin `.env` (CA9) | falla: `required variable POSTGRES_PASSWORD is missing a value` |
 | Trivy image riesgo residual (T12) | backend: 38 HIGH con fix; frontend: 32 HIGH con fix; 0 CRITICAL (con o sin fix) |
+| actionlint tras el job `publish` | exit 0; CA2 sin coincidencias |
+| CA10: `grep -c 'packages: write'` / `build-push-action` en `publish` | 1 / 0; `if` con `push` a main o tags `v`; `needs` de los 4 jobs; `flavor: latest=false` |
+| Re-tag y push (T6) contra un registry local efímero en `127.0.0.1` | tags `sha-abc1234`, `1.2.3` y `1.2` publicados; ID de imagen publicada = ID escaneado |
+| Versionado (T8) | definido en el punto 8 del diseño de `spec.md` |

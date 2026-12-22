@@ -230,3 +230,70 @@ jobs:
           path: ${{ runner.temp }}/images/
           retention-days: 1
           if-no-files-found: error
+
+  # Build once, promote: publica exactamente los tar escaneados y probados en el job images.
+  publish:
+    name: Publicación en GHCR
+    needs: [backend, frontend, security, images]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Descargar imágenes escaneadas
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+
+      - name: Cargar imágenes
+        run: |
+          docker load -i "$RUNNER_TEMP/images/backend.tar"
+          docker load -i "$RUNNER_TEMP/images/frontend.tar"
+
+      # Sin latest (mutable): sha-<7> siempre; X.Y.Z y X.Y solo en tags vX.Y.Z.
+      - name: Tags del backend
+        id: meta-backend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/parking-backend
+          flavor: latest=false
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Tags del frontend
+        id: meta-frontend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/parking-frontend
+          flavor: latest=false
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Re-etiquetar y publicar sin reconstruir
+        env:
+          BACKEND_TAGS: ${{ steps.meta-backend.outputs.tags }}
+          FRONTEND_TAGS: ${{ steps.meta-frontend.outputs.tags }}
+        run: |
+          publish() {
+            local source="$1" tags="$2" tag
+            while IFS= read -r tag; do
+              [ -n "$tag" ] || continue
+              docker tag "$source" "$tag"
+              docker push "$tag"
+            done <<< "$tags"
+          }
+          publish parking-backend:ci "$BACKEND_TAGS"
+          publish parking-frontend:ci "$FRONTEND_TAGS"
