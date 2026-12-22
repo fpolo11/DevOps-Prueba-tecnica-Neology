@@ -17,17 +17,17 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 
 ## Implementación
 
-- [ ] T1 Herramienta: comprobar binario local de Terraform; si no hay, fijar
+- [x] T1 Herramienta: comprobar binario local de Terraform; si no hay, fijar
   `hashicorp/terraform:<1.x.y>@sha256:<digest>` (última 1.x estable) y registrar la versión.
-- [ ] T2 `.gitignore`: `.terraform/`, `*.tfstate`, `*.tfstate.*`, `*.tfplan`, `crash.log`,
+- [x] T2 `.gitignore`: `.terraform/`, `*.tfstate`, `*.tfstate.*`, `*.tfplan`, `crash.log`,
   `override.tf`, `*_override.tf`, `.terraform.tfstate.lock.info`, `infra/**/backend.hcl` (se versionan `.terraform.lock.hcl`,
   `terraform.tfvars` y `backend.hcl.example`; comprobar con `git check-ignore -v`).
-- [ ] T3 `infra/modules/network`: VPC, 3 niveles de subred en 2 AZ, IGW, NAT (`single_nat_gateway`),
+- [x] T3 `infra/modules/network`: VPC, 3 niveles de subred en 2 AZ, IGW, NAT (`single_nat_gateway`),
   tablas de rutas (aisladas sin salida), endpoint gateway S3, `aws_default_security_group` vacío.
-- [ ] T4 `infra/modules/database`: subnet group aislado, parameter group `rds.force_ssl=1`, SG 5432
+- [x] T4 `infra/modules/database`: subnet group aislado, parameter group `rds.force_ssl=1`, SG 5432
   desde el SG del backend, RDS PostgreSQL 16 cifrado, no público, `manage_master_user_password`,
   backups, Multi-AZ, protección y snapshot final por variable.
-- [ ] T5 `infra/modules/app`: ECR (inmutable, scan, lifecycle), cluster, log groups, IAM (ejecución
+- [x] T5 `infra/modules/app`: ECR (inmutable, scan, lifecycle), cluster, log groups, IAM (ejecución
   acotada + roles de tarea vacíos), SG encadenados, ALB/target group/listener 80,
   task definitions y servicios con circuit breaker; topología según D2: namespace
   `aws_service_discovery_http_namespace`, `portMappings[].name` y `service_connect_configuration`
@@ -45,7 +45,7 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
   job `terraform` de CI propuesto (D6) y lo no aplicado.
 - [ ] T9 `.claude/skills/validate/SKILL.md`: paso 4 recorre `infra/envs/*` (fmt recursivo desde `infra`).
 - [ ] T10 D6=a: sin cambios en `ci.yml` ni en `dependabot.yml`; job `terraform` documentado en T8.
-- [ ] T11 Trivy `config` sobre `infra/`: corregir por diseño o añadir excepciones en línea
+- [x] T11 Trivy `config` sobre `infra/`: corregir por diseño o añadir excepciones en línea
   (`#trivy:ignore:<ID>`) sobre el recurso concreto, con justificación; nunca por ID en `.trivyignore`.
 
 ## Validación
@@ -60,3 +60,13 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 
 | Comando | Resultado |
 |---|---|
+| T1: herramienta | sin binario local; `hashicorp/terraform:1.17.3@sha256:6d6999df…`; provider `hashicorp/aws ~> 6.75` (6.75.0) |
+| T2: `git check-ignore -v` | ignora `*.tfstate` e `infra/**/backend.hcl`; no ignora `terraform.tfvars`, `.terraform.lock.hcl` ni `backend.hcl.example` |
+| `fmt -check -recursive` (CA1) | exit 0 |
+| `init -backend=false` + `validate` en `network`, `database`, `app` | `Success! The configuration is valid.` x3 |
+| Trivy `config` CRITICAL sobre `infra/` (CA9) | exit 0; MEDIUM restantes: `AWS-0176` (IAM auth RDS), `AWS-0177` (deletion protection, por variable), `AWS-0178` (Flow Logs, fuera de alcance) |
+| CA10 (A) egress `0.0.0.0/0` en SG de RDS | exit 1 (`AWS-0104` en `modules/database`) |
+| CA10 (C) sin excepciones en línea | exit 1: `AWS-0054` (listener HTTP) y `AWS-0104` x2 (egress 443 de tareas) |
+| Hallazgo: Trivy 0.77 y `AWS-0107` | HIGH y solo puertos sensibles (22 sí, 5432 no); ingress a 5432 y RDS público no son CRITICAL → cubiertos por CA5 |
+| Hallazgo: reglas con `security_group_id` por variable | Trivy no las evalúa → la regla 5432 se movió al módulo `database` |
+| Gate `fs` como el job `security` de CI (repo + `infra/`) | exit 0 |

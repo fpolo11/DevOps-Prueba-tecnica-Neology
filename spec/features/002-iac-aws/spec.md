@@ -103,7 +103,8 @@ con RDS PostgreSQL 16, red segmentada, secretos gestionados por AWS y variables 
    001. Hallazgos inherentes (ingress público del ALB, listener HTTP sin certificado, egress 443 vía
    NAT) se tratan con diseño o con excepción **en línea** (`#trivy:ignore:<ID>` sobre el recurso
    concreto, con comentario de justificación). No se agregan esos IDs a `.trivyignore`: ignorarían
-   la regla en todo `infra/` y anularían el gate negativo de CA10 (SG de RDS abierto).
+   la regla en todo `infra/` y anularían el gate negativo de CA10. Las reglas de SG viven en el
+   módulo dueño del SG (Trivy no evalúa reglas cuyo `security_group_id` es una variable).
 
 Descartado: módulos `terraform-aws-modules/*` (opacidad y versión extra que auditar); workspaces;
 DynamoDB para el bloqueo (sustituido por `use_lockfile`); `random_password` (contraseña en el estado);
@@ -136,7 +137,7 @@ Comandos con el binario o la imagen fijada del punto 1 del diseño (`<tf>`: `doc
 - [ ] CA7: sin secretos — `grep -rniE '(password|secret)\s*=\s*"' infra` → vacío; `grep -rn 'random_password' infra` → vacío; `git ls-files | grep -E '\.tfstate|\.terraform/|backend\.hcl$|\.tfplan'` → vacío; Gitleaks (`security-scan`) → `no leaks found`.
 - [ ] CA8: privilegio mínimo IAM — rol de ejecución sin políticas gestionadas amplias; `Resource "*"` solo en `ecr:GetAuthorizationToken`; `GetSecretValue` limitado al ARN del secreto de RDS; roles de tarea distintos del de ejecución y sin políticas.
 - [ ] CA9: gate IaC — `docker run --rm -v "$PWD:/repo:ro,Z" "$TRIVY_IMAGE" config --severity CRITICAL --exit-code 1 --ignorefile /repo/.trivyignore /repo/infra` → exit 0; gate `fs` del job `security` sigue en exit 0; reporte HIGH registrado; excepciones solo en línea sobre el recurso, con justificación.
-- [ ] CA10: gate negativo — en copia temporal, SG de RDS con ingress `0.0.0.0/0` → mismo comando exit 1.
+- [ ] CA10: gate negativo — en copias temporales: (A) egress `0.0.0.0/0` en el SG de RDS → exit 1 (`AWS-0104`; la excepción del egress 443 de las tareas no lo cubre); (C) sin las excepciones en línea → exit 1. Trivy 0.77 no marca CRITICAL un ingress `0.0.0.0/0` a 5432 ni RDS público (`AWS-0107` es HIGH y solo puertos sensibles): eso lo cubre CA5.
 - [ ] CA11: variables por ambiente — `diff infra/envs/dev/terraform.tfvars infra/envs/prod/terraform.tfvars` → difieren CIDR, `multi_az`, `deletion_protection`, NAT, `desired_count`, retención de logs y backups.
 - [ ] CA12: contrato de la tarea — task definitions con `readonlyRootFilesystem=true`, `stopTimeout=30`, `SPRING_PROFILES_ACTIVE=postgres`, `DB_URL` con `sslmode=require`, `DB_PASSWORD` en `secrets` (no en `environment`) y log driver `awslogs`.
 - [ ] CA13: herramientas — skill `validate` ejecuta Terraform en cada `infra/envs/*`; `infra/README.md` documenta el job `terraform` de CI, HTTPS y el bootstrap del estado.

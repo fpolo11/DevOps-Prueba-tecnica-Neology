@@ -17,3 +17,17 @@ frontend/.angular/
 # --- Claude Code (configuración personal) ---
 CLAUDE.local.md
 .claude/settings.local.json
+# Terraform: estado, planes y overrides locales (pueden contener datos de la cuenta).
+# Se versionan .terraform.lock.hcl, terraform.tfvars (sin secretos) y backend.hcl.example.
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+infra/**/backend.hcl
