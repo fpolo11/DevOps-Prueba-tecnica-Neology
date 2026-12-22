@@ -3,7 +3,7 @@
 ## Cierre de 000 y roadmap
 
 - [x] T0a `spec/features/000-base-sdd/spec.md`: estado `Implementada`; `tasks.md`: marcar T7.
-- [ ] T0b `spec/roadmap.md`: hash `267de95` en la fila del healthcheck del frontend; 001 en
+- [x] T0b `spec/roadmap.md`: hash `267de95` en la fila del healthcheck del frontend; 001 en
   `Aprobada` tras el gate de `change`, `En implementación` al empezar e `Implementada` al cerrar.
 
 ## Implementación
@@ -40,9 +40,9 @@
 
 ## Validación
 
-- [ ] T13 actionlint (CA1) y comprobaciones de CA2, CA10, CA12.
-- [ ] T14 `validate` (`./scripts/verify.sh`, compose + smoke test con `--no-build`) y `security-scan`.
-- [ ] T15 Registrar como no ejecutado: ejecución en GitHub, caché `gha`, push a GHCR.
+- [x] T13 actionlint (CA1) y comprobaciones de CA2, CA10, CA12.
+- [x] T14 `validate` (`./scripts/verify.sh`, compose + smoke test con `--no-build`) y `security-scan`.
+- [x] T15 Registrar como no ejecutado: ejecución en GitHub, caché `gha`, push a GHCR.
 
 ## Evidencia
 
@@ -77,3 +77,31 @@
 | Re-tag y push (T6) contra un registry local efímero en `127.0.0.1` | tags `sha-abc1234`, `1.2.3` y `1.2` publicados; ID de imagen publicada = ID escaneado |
 | Versionado (T8) | definido en el punto 8 del diseño de `spec.md` |
 | `check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml` (CA11) | `ok -- validation done`; 6 entradas `package-ecosystem` |
+| CA5 repetido al cierre (pom de `a40c05a~1` + `.trivyignore`) | exit 1; 9 CRITICAL en `tomcat-embed-core` |
+| `validate` (T14): `verify.sh` | exit 0; 4 tests, 0 fallas; `BUILD SUCCESS` |
+| `validate`: `compose config --quiet` + `up -d --build --wait` + smoke + `down` | 3 servicios healthy; `SMOKE TEST CORRECTO`; `Apache Tomcat/10.1.63` |
+| `validate`: actionlint / Terraform | exit 0 / omitido (no existe `infra/`) |
+| `security-scan` (T14): Gitleaks / Trivy fs / Trivy image backend y frontend | `no leaks found` (23 commits) / exit 0 / exit 0 y exit 0 |
+
+## No ejecutado (T15)
+
+- Ejecución del workflow en GitHub: caché `gha`, Buildx en el runner, upload/download del artifact.
+- Push real a GHCR, permisos de `GITHUB_TOKEN` sobre paquetes y cálculo de tags de `metadata-action`.
+- Dependabot (solo corre sobre la rama por defecto del remoto).
+- Permisos del repositorio montado en el contenedor de Gitleaks dentro del runner.
+
+## Revisión (code-reviewer)
+
+Veredicto: aprobar con cambios, sin bloqueantes. Aplicados: Gitleaks con el repo en solo lectura,
+caché Maven propia del job `security` (la de `backend` no incluye los plugins de
+`dependency:go-offline`), `--pull never` en Compose, `ignore` de versiones mayores (Spring Boot,
+Tomcat, Angular) en Dependabot y cifras de CA5 unificadas. No aplicados: limitar `push` a `main`
+(se mantiene CI en todas las ramas; un PR desde una rama del repo ejecuta dos veces) y
+`cooldown` en Dependabot.
+
+| Comando | Resultado |
+|---|---|
+| actionlint + CA2 tras la revisión | exit 0; 19 `uses:` por SHA |
+| `check-jsonschema` de `dependabot.yml` con `ignore` | `ok -- validation done` |
+| Gitleaks con montaje `:ro` | `no leaks found`, exit 0 |
+| `compose up --no-build --pull never --wait` + smoke | `SMOKE TEST CORRECTO`; con imagen inexistente falla (`No such image`) sin descargar |

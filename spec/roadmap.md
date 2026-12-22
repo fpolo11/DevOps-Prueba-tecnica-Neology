@@ -13,13 +13,20 @@
 | Contenedores | Redes segmentadas, límites, `read_only`, `cap_drop`, puertos en `127.0.0.1` | `77ca8d4` |
 | Contenedores | `stop_grace_period` alineado con el apagado ordenado de Spring | `b457363` |
 | Contenedores | Healthcheck del frontend sobre `127.0.0.1` (regresión de `read_only` con IPv6) | `267de95` |
+| Seguridad | Tomcat 10.1.63 y CVE-2026-47884 aceptada con expiración en `.trivyignore` | `a40c05a`, `8976f3d` |
+| Contenedores | Imágenes de Compose parametrizables; escaneo local desde tar | `eabee41` |
+| Contenedores | nginx 1.31.7 con parche acotado de `brotli-libs` | `9d59b7e` |
+| CI | Jobs backend, frontend y seguridad (Gitleaks + Trivy fs) | `92992da` |
+| CI | Imágenes: build, escaneo Trivy y smoke test con Compose | `a91e1a0` |
+| CI | Publicación en GHCR sin reconstruir (build once, promote) | `e5ef494` |
+| CI | Dependabot semanal (6 ecosistemas) | `70517c8` |
 
 ## Features
 
 | # | Feature | Estado | Alcance principal |
 |---|---|---|---|
 | 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
-| 001 | CI | En implementación | Jobs backend, frontend y seguridad iniciados; Tomcat 10.1.63 y `.trivyignore`; nginx 1.31.7 con parche de `brotli-libs`; imágenes con escaneo y smoke test; publicación con gate en GHCR; Dependabot |
+| 001 | CI | Implementada | Build y pruebas, Gitleaks y Trivy (fs e imágenes) con gate CRITICAL, smoke test con Compose, publicación en GHCR sin reconstruir, Dependabot. Pendiente de primera ejecución en GitHub |
 | 002 | IaC AWS | Pendiente | Terraform: VPC segmentada, ECS Fargate + ALB, RDS PostgreSQL, Secrets Manager, ECR, CloudWatch, variables `dev`/`prod`, estado remoto S3 |
 | 003 | Seguridad | Pendiente | H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |

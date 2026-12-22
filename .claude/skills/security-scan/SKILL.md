@@ -30,7 +30,7 @@ TRIVY_IMAGE="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a4
    for img in parking-backend:local parking-frontend:local; do
      docker save "$img" -o "$tmp/image.tar"
      docker run --rm -v "$tmp:/scan:Z" -v "$PWD/.trivyignore:/repo/.trivyignore:ro,Z" \
-       -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image --input /scan/image.tar \
+       -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image --input /scan/image.tar --offline-scan \
        --severity CRITICAL --ignore-unfixed --exit-code 1 --ignorefile /repo/.trivyignore
    done
    rm -rf "$tmp"
