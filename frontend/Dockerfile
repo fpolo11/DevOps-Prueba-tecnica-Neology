@@ -21,3 +21,6 @@ COPY --from=build --chown=101:101 /app/dist/parking-frontend/browser /usr/share/
 
 EXPOSE 8080
 
+# Con raíz de solo lectura: Fargate copia a este volumen los permisos 1777 de la imagen.
+VOLUME ["/tmp"]
+

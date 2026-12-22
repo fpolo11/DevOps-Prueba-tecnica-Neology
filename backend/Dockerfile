@@ -14,8 +14,14 @@ RUN addgroup -g 10001 appgroup \
 WORKDIR /app
 COPY --from=build  /workspace/target/*.jar /app/app.jar
 
+# Sin configuración de BD la imagen falla al arrancar en lugar de usar H2 en memoria.
+ENV SPRING_PROFILES_ACTIVE=postgres
+
 USER 10001:10001
 EXPOSE 8080
+
+# Con raíz de solo lectura: Fargate copia a este volumen los permisos 1777 de la imagen.
+VOLUME ["/tmp"]
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
 
