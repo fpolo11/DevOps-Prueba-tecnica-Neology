@@ -209,23 +209,26 @@ jobs:
           echo "::add-mask::$db_password"
           printf 'POSTGRES_DB=parking\nPOSTGRES_USER=parking\nPOSTGRES_PASSWORD=%s\n' "$db_password" > .env
 
+      # --pull never garantiza que se prueban las imágenes escaneadas; PostgreSQL (fijada por
+      # digest) no se construye aquí, así que se descarga antes de forma explícita.
       - name: Levantar stack con las imágenes escaneadas
         run: |
           docker compose config --quiet
+          docker compose pull database
           docker compose up -d --no-build --pull never --wait --wait-timeout 180
 
       - name: Prueba funcional
         run: ./scripts/smoke-test.sh
 
       - name: Logs del stack
-        if: failure()
+        if: failure() && hashFiles('.env') != ''
         run: |
           docker compose ps -a
           docker compose logs --no-color --tail=200
 
       # down -v solo en el runner efímero de CI: nunca en entornos con datos.
       - name: Detener stack
-        if: always()
+        if: always() && hashFiles('.env') != ''
         run: docker compose down -v --remove-orphans
 
       - name: Guardar imágenes escaneadas
