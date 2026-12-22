@@ -13,9 +13,9 @@
   fuera de alcance) y `exp:2027-03-31`.
 - [ ] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
   `setup-java` + `mvn -B dependency:go-offline`; montaje `.m2:ro` y `--offline-scan`.
-- [ ] T4 `docker-compose.yml`: `image: ${BACKEND_IMAGE:-parking-backend:local}` y
+- [x] T4 `docker-compose.yml`: `image: ${BACKEND_IMAGE:-parking-backend:local}` y
   `${FRONTEND_IMAGE:-parking-frontend:local}` junto a `build:`.
-- [ ] T4b `.claude/skills/security-scan/SKILL.md`: paso 3 con los nuevos nombres de imagen
+- [x] T4b `.claude/skills/security-scan/SKILL.md`: paso 3 con los nuevos nombres de imagen
   (`parking-backend:local`, `parking-frontend:local`).
 - [ ] T5 `ci.yml` job `images`: Buildx + caché `gha`, `load: true`, labels OCI, `docker save` a
   `$RUNNER_TEMP` + `trivy image --input` (reporte + gate), tar como artifact (1 día), `.env`
@@ -55,3 +55,5 @@
 | Trivy fs con el pom anterior (CA5) | exit 1; 9 CRITICAL de Tomcat |
 | Trivy fs gate con `.trivyignore` (CA4) | exit 0; 0 CRITICAL con fix |
 | Trivy fs reporte HIGH con fix (no bloquea) | `backend/pom.xml`: 20; `frontend/package-lock.json`: 18 (riesgo residual) |
+| Secuencia GUIA §3 con `image:` parametrizable (T4) | 3 servicios healthy con `parking-backend:local` y `parking-frontend:local`; smoke correcto |
+| `security-scan` paso 3 desde tar, sin `docker.sock` (T4b) | backend: 0 CRITICAL con fix; frontend (nginx 1.27): 3 CRITICAL con fix |

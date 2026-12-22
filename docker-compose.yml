@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
 
   backend:
+    image: ${BACKEND_IMAGE:-parking-backend:local}
     build:
       context: ./backend
     environment:
@@ -63,6 +64,7 @@ services:
     restart: unless-stopped
 
   frontend:
+    image: ${FRONTEND_IMAGE:-parking-frontend:local}
     build:
       context: ./frontend
     ports:
