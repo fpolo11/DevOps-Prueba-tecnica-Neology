@@ -17,6 +17,8 @@
   `${FRONTEND_IMAGE:-parking-frontend:local}` junto a `build:`.
 - [x] T4b `.claude/skills/security-scan/SKILL.md`: paso 3 con los nuevos nombres de imagen
   (`parking-backend:local`, `parking-frontend:local`).
+- [x] T4c `frontend/Dockerfile`: base `nginx-unprivileged:1.31.7-alpine@sha256` y parche
+  `brotli-libs>=1.2.1-r0`; versión de nginx en `CLAUDE.md` y `spec/roadmap.md`.
 - [ ] T5 `ci.yml` job `images`: Buildx + caché `gha`, `load: true`, labels OCI, `docker save` a
   `$RUNNER_TEMP` + `trivy image --input` (reporte + gate), tar como artifact (1 día), `.env`
   aleatorio enmascarado, `compose up --no-build --wait --wait-timeout 180`, smoke test, logs en
@@ -57,3 +59,6 @@
 | Trivy fs reporte HIGH con fix (no bloquea) | `backend/pom.xml`: 20; `frontend/package-lock.json`: 18 (riesgo residual) |
 | Secuencia GUIA §3 con `image:` parametrizable (T4) | 3 servicios healthy con `parking-backend:local` y `parking-frontend:local`; smoke correcto |
 | `security-scan` paso 3 desde tar, sin `docker.sock` (T4b) | backend: 0 CRITICAL con fix; frontend (nginx 1.27): 3 CRITICAL con fix |
+| Build frontend (T4c) + `up --wait` + smoke | 3 servicios healthy; `SMOKE TEST CORRECTO`; proceso con UID 101; `brotli-libs-1.2.1-r0`, `nginx-1.31.7-r1` |
+| Trivy image frontend gate (T4c) | exit 0; 0 CRITICAL con fix (Alpine 3.24.2) |
+| Trivy image frontend reporte HIGH (no bloquea) | 32 con fix en paquetes Alpine (`libxml2`, `libexpat`, `busybox`, `openssl`, `curl`, `musl`, `zlib`): riesgo residual hasta el siguiente digest |

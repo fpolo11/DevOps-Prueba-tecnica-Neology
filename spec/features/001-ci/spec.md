@@ -28,6 +28,9 @@ por commit y versión solo si todo lo anterior pasa.
 
 1. **Dependencias:** `<tomcat.version>10.1.63</tomcat.version>` (10.1.58 no se publicó en Maven Central; última de 10.1.x; propiedad del parent, sin salto
    mayor). CVE-2026-47884 en `.trivyignore` (raíz) con justificación y `exp:2027-03-31`.
+   Base del frontend: `nginx-unprivileged:1.31.7-alpine` (1.27 sin soporte y con 3 CRITICAL de
+   Alpine 3.21; 1.30 stable con 5) y parche acotado `brotli-libs>=1.2.1-r0` (CVE-2026-111497)
+   hasta que la imagen base lo incluya. Sin `apk upgrade` completo.
 2. **Gate:** `--severity CRITICAL --ignore-unfixed --exit-code 1`; reporte HIGH,CRITICAL con
    `--exit-code 0` aparte. Mismo gate en fs e imágenes.
 3. **Herramientas por imagen oficial** (sin actions de terceros), fijadas `tag@sha256`:
@@ -89,3 +92,5 @@ Descartado: `aquasecurity/trivy-action` y `gitleaks-action` (terceros, licencia/
 - Override de Tomcat fuera del BOM de Boot 3.3.5: posible incompatibilidad; mitigación: CA3 + CA9.
 - Workflow nunca ejecutado en GitHub (caché `gha`, GHCR, permisos): riesgo residual declarado.
 - Digest de Gitleaks/Trivy en `docker run` no lo actualiza Dependabot: revisión manual.
+- Parche de `brotli-libs` sobre la base de nginx: capa extra que puede quedar obsoleta;
+  mitigación: comentario en el Dockerfile y retiro al aceptar el siguiente digest de Dependabot.

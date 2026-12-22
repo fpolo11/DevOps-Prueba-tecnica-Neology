@@ -16,7 +16,7 @@ recuperación y respuesta a incidentes.
 |---|---|
 | Backend | Java 17 (Temurin), Spring Boot 3.3.5, Maven 3.9.9 |
 | Frontend | Angular 18.2, Node 22 (`frontend/.nvmrc`), npm 11.21.3 |
-| Runtime | `eclipse-temurin:17-jre-alpine`, `nginxinc/nginx-unprivileged:1.27-alpine` |
+| Runtime | `eclipse-temurin:17-jre-alpine`, `nginxinc/nginx-unprivileged:1.31.7-alpine` |
 | Base de datos | PostgreSQL 16 (H2 solo para desarrollo local) |
 | Local | Docker Compose v2 |
 | CI | GitHub Actions |
