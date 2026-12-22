@@ -1,0 +1,48 @@
+# Tasks - 001
+
+## Cierre de 000 y roadmap
+
+- [x] T0a `spec/features/000-base-sdd/spec.md`: estado `Implementada`; `tasks.md`: marcar T7.
+- [ ] T0b `spec/roadmap.md`: hash `267de95` en la fila del healthcheck del frontend; 001 en
+  `Aprobada` tras el gate de `change`, `En implementación` al empezar e `Implementada` al cerrar.
+
+## Implementación
+
+- [ ] T1 `backend/pom.xml`: `<tomcat.version>10.1.58</tomcat.version>` en `<properties>`.
+- [ ] T2 `.trivyignore` (raíz): `CVE-2026-47884` con justificación (fix solo en Spring 7 / Boot 4,
+  fuera de alcance) y `exp:2027-03-31`.
+- [ ] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
+  `setup-java` + `mvn -B dependency:go-offline`; montaje `.m2:ro` y `--offline-scan`.
+- [ ] T4 `docker-compose.yml`: `image: ${BACKEND_IMAGE:-parking-backend:local}` y
+  `${FRONTEND_IMAGE:-parking-frontend:local}` junto a `build:`.
+- [ ] T4b `.claude/skills/security-scan/SKILL.md`: paso 3 con los nuevos nombres de imagen
+  (`parking-backend:local`, `parking-frontend:local`).
+- [ ] T5 `ci.yml` job `images`: Buildx + caché `gha`, `load: true`, labels OCI, `docker save` a
+  `$RUNNER_TEMP` + `trivy image --input` (reporte + gate), tar como artifact (1 día), `.env`
+  aleatorio enmascarado, `compose up --no-build --wait --wait-timeout 180`, smoke test, logs en
+  fallo, `down -v` siempre; `timeout-minutes: 25`.
+- [ ] T6 `ci.yml` job `publish`: `needs` de 4 jobs, `if` push a main/tags `v*`, `packages: write`
+  local, descarga del artifact, `docker load`, re-tag con `metadata-action` (tags `sha-`, SemVer)
+  y `docker push` sin reconstruir.
+- [ ] T6b `ci.yml` job `security`: `timeout-minutes: 15`; digest de Trivy también en la skill `security-scan`.
+- [ ] T7 `.github/dependabot.yml`: 6 entradas semanales (actions, docker x2, docker-compose, maven, npm).
+- [ ] T8 Versionado (Conventional Commits → SemVer → tags de imagen) resumido en `spec.md`.
+
+## Resultados esperados de escaneo
+
+- [ ] T9 Trivy fs gate: 0 CRITICAL con fix (antes de T1: 9; tras T1+T2: 0). Registrar conteo HIGH.
+- [ ] T10 Trivy fs negativo: sin T1 → exit 1.
+- [ ] T11 Gitleaks: `no leaks found` en el historial; negativo con clave falsa en repo temporal → exit 1.
+- [ ] T12 Trivy image backend y frontend: 0 CRITICAL con fix; listar HIGH y CRITICAL sin fix
+  (paquetes Alpine) como riesgo residual.
+
+## Validación
+
+- [ ] T13 actionlint (CA1) y comprobaciones de CA2, CA10, CA12.
+- [ ] T14 `validate` (`./scripts/verify.sh`, compose + smoke test con `--no-build`) y `security-scan`.
+- [ ] T15 Registrar como no ejecutado: ejecución en GitHub, caché `gha`, push a GHCR.
+
+## Evidencia
+
+| Comando | Resultado |
+|---|---|
