@@ -12,6 +12,7 @@
 | Contenedores | Imágenes base fijadas por digest | `6dce328` |
 | Contenedores | Redes segmentadas, límites, `read_only`, `cap_drop`, puertos en `127.0.0.1` | `77ca8d4` |
 | Contenedores | `stop_grace_period` alineado con el apagado ordenado de Spring | `b457363` |
+| Contenedores | Healthcheck del frontend sobre `127.0.0.1` (regresión de `read_only` con IPv6) | — |
 
 ## Features
 
