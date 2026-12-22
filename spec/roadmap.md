@@ -27,7 +27,7 @@
 |---|---|---|---|
 | 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
 | 001 | CI | Implementada | Build y pruebas, Gitleaks y Trivy (fs e imágenes) con gate CRITICAL, smoke test con Compose, publicación en GHCR sin reconstruir, Dependabot. Pendiente de primera ejecución en GitHub |
-| 002 | IaC AWS | Pendiente | Terraform: VPC segmentada, ECS Fargate + ALB, RDS PostgreSQL, Secrets Manager, ECR, CloudWatch, variables `dev`/`prod`, estado remoto S3 |
+| 002 | IaC AWS | Aprobada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
 | 003 | Seguridad | Pendiente | H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |
 | 005 | Recuperación | Pendiente | Backup y restauración de PostgreSQL comprobable, RPO/RTO, rollback, runbook del incidente |
