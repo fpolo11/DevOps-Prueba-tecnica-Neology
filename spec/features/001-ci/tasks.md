@@ -11,7 +11,7 @@
 - [x] T1 `backend/pom.xml`: `<tomcat.version>10.1.63</tomcat.version>` en `<properties>` (10.1.58 no publicada).
 - [x] T2 `.trivyignore` (raíz): `CVE-2026-47884` con justificación (fix solo en Spring 7 / Boot 4,
   fuera de alcance) y `exp:2027-03-31`.
-- [ ] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
+- [x] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
   `setup-java` + `mvn -B dependency:go-offline`; montaje `.m2:ro` y `--offline-scan`.
 - [x] T4 `docker-compose.yml`: `image: ${BACKEND_IMAGE:-parking-backend:local}` y
   `${FRONTEND_IMAGE:-parking-frontend:local}` junto a `build:`.
@@ -26,7 +26,7 @@
 - [ ] T6 `ci.yml` job `publish`: `needs` de 4 jobs, `if` push a main/tags `v*`, `packages: write`
   local, descarga del artifact, `docker load`, re-tag con `metadata-action` (tags `sha-`, SemVer)
   y `docker push` sin reconstruir.
-- [ ] T6b `ci.yml` job `security`: `timeout-minutes: 15`; digest de Trivy también en la skill `security-scan`.
+- [x] T6b `ci.yml` job `security`: `timeout-minutes: 15`; digest de Trivy también en la skill `security-scan`.
 - [ ] T7 `.github/dependabot.yml`: 6 entradas semanales (actions, docker x2, docker-compose, maven, npm).
 - [ ] T8 Versionado (Conventional Commits → SemVer → tags de imagen) resumido en `spec.md`.
 
@@ -34,7 +34,7 @@
 
 - [x] T9 Trivy fs gate: 0 CRITICAL con fix (antes de T1: 9; tras T1+T2: 0). Registrar conteo HIGH.
 - [x] T10 Trivy fs negativo: sin T1 → exit 1.
-- [ ] T11 Gitleaks: `no leaks found` en el historial; negativo con clave falsa en repo temporal → exit 1.
+- [x] T11 Gitleaks: `no leaks found` en el historial; negativo con clave falsa en repo temporal → exit 1.
 - [ ] T12 Trivy image backend y frontend: 0 CRITICAL con fix; listar HIGH y CRITICAL sin fix
   (paquetes Alpine) como riesgo residual.
 
@@ -62,3 +62,8 @@
 | Build frontend (T4c) + `up --wait` + smoke | 3 servicios healthy; `SMOKE TEST CORRECTO`; proceso con UID 101; `brotli-libs-1.2.1-r0`, `nginx-1.31.7-r1` |
 | Trivy image frontend gate (T4c) | exit 0; 0 CRITICAL con fix (Alpine 3.24.2) |
 | Trivy image frontend reporte HIGH (no bloquea) | 32 con fix en paquetes Alpine (`libxml2`, `libexpat`, `busybox`, `openssl`, `curl`, `musl`, `zlib`): riesgo residual hasta el siguiente digest |
+| actionlint (CA1) | exit 0, sin salida |
+| CA2: `uses:` sin SHA, `X.Y.Z`, Gitleaks/Trivy sin digest | sin coincidencias |
+| Job `security` simulado en clon limpio (T3): Gitleaks | `no leaks found`, exit 0 |
+| Job `security` simulado: `dependency:go-offline` + Trivy fs `--offline-scan` | reporte exit 0 (HIGH: pom 20, lock 18; misconfig Dockerfiles 0); gate exit 0 |
+| Gitleaks negativo (T11): repo temporal con clave AWS falsa | `leaks found: 1`, exit 1 |
