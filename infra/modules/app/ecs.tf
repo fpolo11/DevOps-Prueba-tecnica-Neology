@@ -139,6 +139,15 @@ resource "aws_ecs_service" "backend" {
     enabled   = true
     namespace = aws_service_discovery_http_namespace.this.arn
 
+    log_configuration {
+      log_driver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this["backend"].name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "service-connect"
+      }
+    }
+
     service {
       port_name      = "backend"
       discovery_name = "backend"
@@ -181,6 +190,15 @@ resource "aws_ecs_service" "frontend" {
   service_connect_configuration {
     enabled   = true
     namespace = aws_service_discovery_http_namespace.this.arn
+
+    log_configuration {
+      log_driver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this["frontend"].name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "service-connect"
+      }
+    }
   }
 
   # nginx resuelve "backend" al arrancar: el servicio backend se crea antes.

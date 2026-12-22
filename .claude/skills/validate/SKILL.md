@@ -34,6 +34,15 @@ Ejecuta los pasos en orden y detente en el primero que falle. Reporta cada paso 
    tf infra/envs/plan-check plan -input=false   # sin cuenta AWS; nunca apply
    rm -rf infra/envs/*/.terraform               # binarios del provider (ignorados por git)
    ```
+5. **Reglas de Prometheus** (si existe `observability/prometheus/`), con la imagen fijada:
+   ```bash
+   PROM_IMAGE="prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c"
+   promtool() { docker run --rm --network none -v "$PWD/observability/prometheus:/etc/prometheus:ro,Z" \
+     --entrypoint promtool "$PROM_IMAGE" "$@"; }
+   promtool check config /etc/prometheus/prometheus.yml
+   promtool check rules /etc/prometheus/rules.yml
+   promtool test rules /etc/prometheus/rules.test.yml
+   ```
 
 Reglas:
 - Nunca uses `docker compose down -v`: borra los datos de PostgreSQL.

@@ -1,5 +1,7 @@
 locals {
   name = "${var.project}-${var.environment}"
+  # Pool Hikari de 10 conexiones por tarea, x2 durante un despliegue rolling al 200 %.
+  db_connections_alarm_threshold = var.desired_count * 10 * 2
 }
 
 module "network" {
@@ -26,6 +28,9 @@ module "database" {
   multi_az                  = var.db_multi_az
   backup_retention_days     = var.db_backup_retention_days
   deletion_protection       = var.db_deletion_protection
+
+  connections_alarm_threshold = local.db_connections_alarm_threshold
+  alarm_actions               = var.alarm_actions
 }
 
 module "app" {
@@ -46,4 +51,5 @@ module "app" {
   log_retention_days      = var.log_retention_days
   container_insights      = var.container_insights
   alb_deletion_protection = var.alb_deletion_protection
+  alarm_actions           = var.alarm_actions
 }

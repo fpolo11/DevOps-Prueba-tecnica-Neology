@@ -61,3 +61,14 @@ variable "deletion_protection" {
   description = "Protección contra borrado y snapshot final al destruir."
   type        = bool
 }
+
+variable "connections_alarm_threshold" {
+  description = "Conexiones a partir de las cuales alarma (tareas x pool de 10 x 2 por el despliegue al 200 %)."
+  type        = number
+}
+
+variable "alarm_actions" {
+  description = "ARNs a notificar cuando una alarma cambia de estado. Vacío: solo estado en CloudWatch."
+  type        = list(string)
+  default     = []
+}

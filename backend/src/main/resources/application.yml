@@ -10,6 +10,8 @@ spring:
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
     driver-class-name: org.h2.Driver
+    hikari:
+      pool-name: parking
   h2:
     console:
       enabled: true
@@ -30,12 +32,30 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # Histograma para histogram_quantile y bucket exacto de 300 ms para el SLO de latencia.
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,300ms,500ms,1s
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 5s
+
+logging:
+  pattern:
+    # El id de correlación (X-Request-Id) aparece en cada línea de log de la petición.
+    level: "%5p [%X{requestId:-}]"
 
 info:
   app:

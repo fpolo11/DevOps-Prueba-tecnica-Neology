@@ -1,0 +1,14 @@
+# Configuración de referencia (no se despliega en Compose): Prometheus en la red "web" de Compose
+# o en la VPC, con acceso interno al puerto 8080 del backend. /actuator no se publica por nginx.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - rules.yml
+
+scrape_configs:
+  - job_name: parking-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend:8080"]

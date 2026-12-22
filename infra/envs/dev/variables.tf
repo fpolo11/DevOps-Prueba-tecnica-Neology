@@ -92,3 +92,9 @@ variable "alb_deletion_protection" {
   description = "Protección contra borrado del ALB."
   type        = bool
 }
+
+variable "alarm_actions" {
+  description = "ARNs a notificar desde las alarmas (p. ej. un tema SNS). Vacío: solo estado en CloudWatch."
+  type        = list(string)
+  default     = []
+}

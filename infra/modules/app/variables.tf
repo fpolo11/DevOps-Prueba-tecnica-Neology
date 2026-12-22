@@ -103,3 +103,9 @@ variable "ecr_keep_images" {
   type        = number
   default     = 20
 }
+
+variable "alarm_actions" {
+  description = "ARNs a notificar cuando una alarma cambia de estado (p. ej. un tema SNS). Vacío: solo estado en CloudWatch."
+  type        = list(string)
+  default     = []
+}

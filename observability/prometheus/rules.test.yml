@@ -1,0 +1,110 @@
+# promtool test rules rules.test.yml — casos positivos y negativos de las alertas.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 10 % de errores sostenidos: consume el budget de disponibilidad muy rápido.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="parking-backend",uri="/neo/residentes/pagos",status="200"}'
+        values: '0+90x90'
+      - series: 'http_server_requests_seconds_count{job="parking-backend",uri="/neo/residentes/pagos",status="500"}'
+        values: '0+10x90'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: DisponibilidadBurnRateRapido
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: disponibilidad
+            exp_annotations:
+              summary: El error budget de disponibilidad se consume 14,4 veces más rápido de lo sostenible
+              runbook: docs/observabilidad.md
+      - eval_time: 70m
+        alertname: DisponibilidadBurnRateLento
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              slo: disponibilidad
+            exp_annotations:
+              summary: El error budget de disponibilidad se consume 6 veces más rápido de lo sostenible
+              runbook: docs/observabilidad.md
+
+  # 0,1 % de errores: dentro del SLO, sin alerta.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="parking-backend",uri="/neo/residentes/pagos",status="200"}'
+        values: '0+999x90'
+      - series: 'http_server_requests_seconds_count{job="parking-backend",uri="/neo/residentes/pagos",status="500"}'
+        values: '0+1x90'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: DisponibilidadBurnRateRapido
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: DisponibilidadBurnRateLento
+        exp_alerts: []
+
+  # 40 % de peticiones exitosas por encima de 300 ms: ticket (> 30 %), no page (> 72 %).
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="parking-backend",uri="/neo/vehiculos",status="200"}'
+        values: '0+100x90'
+      - series: 'http_server_requests_seconds_bucket{job="parking-backend",uri="/neo/vehiculos",status="200",le="0.3"}'
+        values: '0+60x90'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: LatenciaBurnRateLento
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              slo: latencia
+            exp_annotations:
+              summary: El error budget de latencia se consume 6 veces más rápido de lo sostenible
+              runbook: docs/observabilidad.md
+      - eval_time: 70m
+        alertname: LatenciaBurnRateRapido
+        exp_alerts: []
+
+  # Causas: backend sin métricas y peticiones esperando conexión.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="parking-backend",instance="backend:8080"}'
+        values: '0x10'
+      - series: 'hikaricp_connections_pending{job="parking-backend",pool="parking"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: BackendCaido
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              job: parking-backend
+              instance: backend:8080
+            exp_annotations:
+              summary: Prometheus no puede leer las métricas del backend
+              runbook: docs/observabilidad.md
+      - eval_time: 5m
+        alertname: HikariPendientes
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: Hay peticiones esperando una conexión a PostgreSQL
+              runbook: docs/observabilidad.md
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="parking-backend",instance="backend:8080"}'
+        values: '1x10'
+      - series: 'hikaricp_connections_pending{job="parking-backend",pool="parking"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: BackendCaido
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: HikariPendientes
+        exp_alerts: []
