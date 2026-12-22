@@ -1,6 +1,6 @@
 # 002 - Infraestructura como código en AWS con Terraform
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Requisito:** PRUEBA_TECNICA.md § 3 Infraestructura como código (15 pts) y § 4 (privilegio mínimo,
   inyección de secretos, escaneo de infraestructura); GUIA_EVALUACION.md § 5 Infraestructura
 
@@ -60,7 +60,7 @@ con RDS PostgreSQL 16, red segmentada, secretos gestionados por AWS y variables 
    `backup_retention_period` (7/14), `deletion_protection` y snapshot final (false/true),
    `copy_tags_to_snapshot`. La 005 define RPO/RTO y la restauración sobre estos valores.
 4. **Aplicación (`app`):**
-   - ECR `parking-backend` y `parking-frontend`: `image_tag_mutability = "IMMUTABLE"`,
+   - ECR `<proyecto>-<ambiente>/backend` y `<proyecto>-<ambiente>/frontend` (p. ej. `parking-dev/backend`): `image_tag_mutability = "IMMUTABLE"`,
      `scan_on_push`, cifrado AES256 y lifecycle (últimas N imágenes). Imagen =
      `<repo_url>:<var.image_tag>` (D1).
    - ECS cluster Fargate (`containerInsights` por variable), CloudWatch Log Groups por servicio con
@@ -128,20 +128,20 @@ Aprobadas: D1b, D2a, D3a, D4a, D5a, D6a y D7b.
 
 Comandos con el binario o la imagen fijada del punto 1 del diseño (`<tf>`: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e CHECKPOINT_DISABLE=1 -v "$PWD:/repo:Z" -w /repo/infra/envs/<env> <imagen>`): CA1 desde la raíz del repo; CA2 y CA4 desde `infra/envs/<env>`.
 
-- [ ] CA1: formato — `<tf> -chdir=infra fmt -check -recursive` → exit 0, sin salida.
-- [ ] CA2: válido sin backend — en `dev`, `prod` y `plan-check`: `<tf> init -backend=false && <tf> validate` → `Success! The configuration is valid.`
-- [ ] CA3: versiones fijas — `grep -rn 'required_version' infra/envs` y `grep -rn 'hashicorp/aws' infra/envs` con restricción acotada; `.terraform.lock.hcl` versionado por ambiente con hashes `linux_amd64`; `grep -rnE 'hashicorp/terraform:[^@ ]+( |$)' infra .claude .github` → vacío.
-- [ ] CA4: plan sin cuenta real — en `plan-check`: `<tf> init -backend=false && <tf> plan -refresh=false -lock=false -out=/tmp/p` → `Plan: N to add, 0 to change, 0 to destroy.`; si no es viable, queda como no ejecutado con el error registrado.
-- [ ] CA5: aislamiento — en `terraform show -json` del plan (o en el código si CA4 no es viable): RDS `publicly_accessible=false` y `storage_encrypted=true`; servicios ECS `assign_public_ip=false` en subredes privadas; tabla de rutas aislada sin `0.0.0.0/0`.
-- [ ] CA6: SG encadenados — `grep -rn '0.0.0.0/0' infra/modules` → solo ingress del ALB y egress justificado; ingress de RDS, backend y frontend solo con `security_groups`/`referenced_security_group_id`.
-- [ ] CA7: sin secretos — `grep -rniE '(password|secret)\s*=\s*"' infra` → vacío; `grep -rn 'random_password' infra` → vacío; `git ls-files | grep -E '\.tfstate|\.terraform/|backend\.hcl$|\.tfplan'` → vacío; Gitleaks (`security-scan`) → `no leaks found`.
-- [ ] CA8: privilegio mínimo IAM — rol de ejecución sin políticas gestionadas amplias; `Resource "*"` solo en `ecr:GetAuthorizationToken`; `GetSecretValue` limitado al ARN del secreto de RDS; roles de tarea distintos del de ejecución y sin políticas.
-- [ ] CA9: gate IaC — `docker run --rm -v "$PWD:/repo:ro,Z" "$TRIVY_IMAGE" config --severity CRITICAL --exit-code 1 --ignorefile /repo/.trivyignore /repo/infra` → exit 0; gate `fs` del job `security` sigue en exit 0; reporte HIGH registrado; excepciones solo en línea sobre el recurso, con justificación.
-- [ ] CA10: gate negativo — en copias temporales: (A) egress `0.0.0.0/0` en el SG de RDS → exit 1 (`AWS-0104`; la excepción del egress 443 de las tareas no lo cubre); (C) sin las excepciones en línea → exit 1. Trivy 0.77 no marca CRITICAL un ingress `0.0.0.0/0` a 5432 ni RDS público (`AWS-0107` es HIGH y solo puertos sensibles): eso lo cubre CA5.
-- [ ] CA11: variables por ambiente — `diff infra/envs/dev/terraform.tfvars infra/envs/prod/terraform.tfvars` → difieren CIDR, `multi_az`, `deletion_protection`, NAT, `desired_count`, retención de logs y backups.
-- [ ] CA12: contrato de la tarea — task definitions con `readonlyRootFilesystem=true`, `stopTimeout=30`, `SPRING_PROFILES_ACTIVE=postgres`, `DB_URL` con `sslmode=require`, `DB_PASSWORD` en `secrets` (no en `environment`) y log driver `awslogs`.
-- [ ] CA13: herramientas — skill `validate` ejecuta Terraform en cada `infra/envs/*`; `infra/README.md` documenta el job `terraform` de CI, HTTPS y el bootstrap del estado.
-- [ ] CA14: sin regresión local — `validate` (`verify.sh`, Compose y smoke test) → `SMOKE TEST CORRECTO`.
+- [x] CA1: formato — `<tf> -chdir=infra fmt -check -recursive` → exit 0, sin salida.
+- [x] CA2: válido sin backend — en `dev`, `prod` y `plan-check`: `<tf> init -backend=false && <tf> validate` → `Success! The configuration is valid.`
+- [x] CA3: versiones fijas — `grep -rn 'required_version' infra/envs` y `grep -rn 'hashicorp/aws' infra/envs` con restricción acotada; `.terraform.lock.hcl` versionado por ambiente con hashes `linux_amd64`; `grep -rnE 'hashicorp/terraform:[^@ ]+( |$)' infra .claude .github` → vacío.
+- [x] CA4: plan sin cuenta real — en `plan-check`: `<tf> init -backend=false && <tf> plan -refresh=false -lock=false -out=/tmp/p` → `Plan: N to add, 0 to change, 0 to destroy.`; si no es viable, queda como no ejecutado con el error registrado.
+- [x] CA5: aislamiento — en `terraform show -json` del plan (o en el código si CA4 no es viable): RDS `publicly_accessible=false` y `storage_encrypted=true`; servicios ECS `assign_public_ip=false` en subredes privadas; tabla de rutas aislada sin `0.0.0.0/0`.
+- [x] CA6: SG encadenados — `grep -rn '0.0.0.0/0' infra/modules` → solo ingress del ALB y egress justificado; ingress de RDS, backend y frontend solo con `security_groups`/`referenced_security_group_id`.
+- [x] CA7: sin secretos — `grep -rniE '(password|secret)\s*=\s*"' infra` → vacío; `grep -rn 'random_password' infra` → vacío; `git ls-files | grep -E '\.tfstate|\.terraform/|backend\.hcl$|\.tfplan'` → vacío; Gitleaks (`security-scan`) → `no leaks found`.
+- [x] CA8: privilegio mínimo IAM — rol de ejecución sin políticas gestionadas amplias; `Resource "*"` solo en `ecr:GetAuthorizationToken`; `GetSecretValue` limitado al ARN del secreto de RDS; roles de tarea distintos del de ejecución y sin políticas.
+- [x] CA9: gate IaC — `docker run --rm -v "$PWD:/repo:ro,Z" "$TRIVY_IMAGE" config --severity CRITICAL --exit-code 1 --ignorefile /repo/.trivyignore /repo/infra` → exit 0; gate `fs` del job `security` sigue en exit 0; reporte HIGH registrado; excepciones solo en línea sobre el recurso, con justificación.
+- [x] CA10: gate negativo — en copias temporales: (A) egress `0.0.0.0/0` en el SG de RDS → exit 1 (`AWS-0104`; la excepción del egress 443 de las tareas no lo cubre); (C) sin las excepciones en línea → exit 1. Trivy 0.77 no marca CRITICAL un ingress `0.0.0.0/0` a 5432 ni RDS público (`AWS-0107` es HIGH y solo puertos sensibles): eso lo cubre CA5.
+- [x] CA11: variables por ambiente — `diff infra/envs/dev/terraform.tfvars infra/envs/prod/terraform.tfvars` → difieren CIDR, `multi_az`, `deletion_protection`, NAT, `desired_count`, retención de logs y backups.
+- [x] CA12: contrato de la tarea — task definitions con `readonlyRootFilesystem=true`, `stopTimeout=30`, `SPRING_PROFILES_ACTIVE=postgres`, `DB_URL` con `sslmode=require`, `DB_PASSWORD` en `secrets` (no en `environment`) y log driver `awslogs`.
+- [x] CA13: herramientas — skill `validate` ejecuta Terraform en cada `infra/envs/*`; `infra/README.md` documenta el job `terraform` de CI, HTTPS y el bootstrap del estado.
+- [x] CA14: sin regresión local — `validate` (`verify.sh`, Compose y smoke test) → `SMOKE TEST CORRECTO`.
 
 ## Riesgos
 
@@ -157,8 +157,9 @@ Comandos con el binario o la imagen fijada del punto 1 del diseño (`<tf>`: `doc
   Mitigación: CA9 antes del commit y excepciones en línea acotadas al recurso.
 - `terraform.tfvars` versionado: riesgo de que alguien añada un secreto; mitigación: Gitleaks y
   regla en `infra/README.md`.
-- Volumen efímero `/tmp` en Fargate: puede quedar con dueño root y no ser escribible por los UID
-  10001 y 101; solo verificable al aplicar.
+- Volumen efímero `/tmp` en Fargate: ECS lo crea con dueño root y modo 0755, así que los UID
+  10001 y 101 no pueden escribir. Lo más probable es que las tareas fallen en el primer `apply`.
+  Solución prevista para la 003: `VOLUME ["/tmp"]` en ambos Dockerfiles.
 - ECR vacío en el primer `apply` (CI publica en GHCR): los servicios no arrancan hasta copiar las
   imágenes (`crane`/`skopeo`) y fijar `image_tag`; orden documentado en el README (006 lo automatiza).
 - Lockfile solo con hashes `h1:` de `linux_amd64`: `init` en otra plataforma valida por `zh:` y

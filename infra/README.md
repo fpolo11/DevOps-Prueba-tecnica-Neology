@@ -73,7 +73,7 @@ Notas:
 - La contraseña de RDS la genera y rota RDS en Secrets Manager (`manage_master_user_password`).
   No pasa por Terraform, el estado ni el repositorio.
 - ECS la inyecta al backend como `DB_USERNAME` y `DB_PASSWORD` (`secrets` con
-  `<arn>:username::` y `<arn>:password::`). Solo el rol de ejecución puede leer ese secreto.
+  `<arn>:username::` y `<arn>:password::`). De los roles de la aplicación, solo el de ejecución puede leerlo.
 - `DB_URL` (con `sslmode=require`), `SPRING_PROFILES_ACTIVE` y `FRONTEND_URL` son variables normales.
 - `terraform.tfvars` está versionado y **no debe contener secretos**. Gitleaks lo revisa en CI.
 
@@ -119,6 +119,11 @@ secreto al arrancar, así que después de rotar hay que redesplegar sin reconstr
 
 ## Pendiente antes de producción
 
+- **`/tmp` escribible en Fargate:** ECS crea el volumen efímero con dueño root y modo 0755, y los
+  procesos corren con UID 10001 (backend) y 101 (nginx). Solución prevista para la spec 003:
+  `VOLUME ["/tmp"]` en ambos Dockerfiles, para que Fargate copie los permisos 1777 de Alpine.
+  Sin ese cambio, lo más probable es que las tareas fallen en el primer `apply` y el circuit
+  breaker las revierta.
 - **HTTPS:** certificado ACM, listener 443 con `ELBSecurityPolicy-TLS13-1-2-2021-06` y
   redirección 80 → 443. Hoy solo hay HTTP.
 - **Usuario de aplicación:** crear en PostgreSQL un usuario con privilegios mínimos en lugar del

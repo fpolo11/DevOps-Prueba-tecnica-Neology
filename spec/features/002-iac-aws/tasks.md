@@ -50,10 +50,10 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 
 ## Validación
 
-- [ ] T12 CA1-CA4 en `dev` y `prod`; CA5-CA8 y CA11-CA12 por `grep`/`terraform show -json`.
-- [ ] T13 CA9 (gate IaC y gate `fs` del job `security`) y CA10 (negativo en copia temporal).
-- [ ] T14 `validate` (incluye CA14) y `security-scan` (se tocan workflows y dependencias).
-- [ ] T15 Registrar como no ejecutado: `apply`, `plan` con credenciales reales, `init` con backend
+- [x] T12 CA1-CA4 en `dev` y `prod`; CA5-CA8 y CA11-CA12 por `grep`/`terraform show -json`.
+- [x] T13 CA9 (gate IaC y gate `fs` del job `security`) y CA10 (negativo en copia temporal).
+- [x] T14 `validate` (incluye CA14) y `security-scan` (se tocan workflows y dependencias).
+- [x] T15 Registrar como no ejecutado: `apply`, `plan` con credenciales reales, `init` con backend
   S3, pull desde ECR, Service Connect, health checks del ALB, rotación del secreto y costes reales.
 
 ## Evidencia
@@ -84,3 +84,24 @@ Cada commit con `.tf` pasa CA1, CA2 y CA9 por sí solo (el job `security` escane
 | Skill `validate` paso 4 ejecutado tal como está escrito (T9) | `fmt` exit 0; `validate` OK en `dev`, `prod` y `plan-check`; `Plan: 57 to add` |
 | `fmt -check -recursive` literal desde `plan-check` | exit 0 |
 | T10 (D6=a) | `ci.yml` y `dependabot.yml` sin cambios; job `terraform` propuesto en `infra/README.md` |
+| `validate` paso 1: `verify.sh` (CA14) | exit 0; 4 tests, 0 fallas |
+| `validate` paso 2: `compose up --build --wait` + smoke + `down` (CA14) | `SMOKE TEST CORRECTO` |
+| `validate` paso 3: actionlint | exit 0 |
+| `validate` paso 4 al cierre (T14) | `fmt` exit 0; `validate` OK x3; `Plan: 57 to add, 0 to change, 0 to destroy.` |
+| `security-scan`: Gitleaks (historial) / Trivy fs con `infra/` | `no leaks found` (29 commits) / exit 0; imágenes omitidas (sin cambios en Dockerfiles) |
+
+## Revisión (code-reviewer)
+
+Veredicto: listo para commit, sin bloqueantes. Recomendado: el volumen `/tmp` de Fargate no es
+escribible por los UID de la app. Queda documentado en el README, con la solución
+(`VOLUME ["/tmp"]`) asignada a la 003. Menores corregidos en documentación: nombre de los repos ECR
+en la spec y alcance de la lectura del secreto en el README. Al backlog del roadmap: condición
+`aws:SourceAccount` en la trust policy, `name_prefix` + `create_before_destroy` en el parameter
+group y el target group, descripción ASCII del lifecycle de ECR, logs del proxy de Service Connect
+y validación del marcador `image_tag`.
+
+## No ejecutado (T15)
+
+- `apply` / `destroy`, `init` con backend S3 y `plan` con credenciales reales (no hay cuenta AWS).
+- Descarga de imágenes desde ECR (vacío hasta copiarlas desde GHCR), Service Connect, health checks del ALB.
+- Escritura en `/tmp` de Fargate con UID 10001 y 101, rotación del secreto de RDS y costes reales.

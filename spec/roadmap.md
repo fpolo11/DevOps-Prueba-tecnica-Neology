@@ -20,6 +20,10 @@
 | CI | Imágenes: build, escaneo Trivy y smoke test con Compose | `a91e1a0` |
 | CI | Publicación en GHCR sin reconstruir (build once, promote) | `e5ef494` |
 | CI | Dependabot semanal (6 ecosistemas) | `70517c8` |
+| CI | Ajustes de la revisión: Gitleaks `:ro`, caché Maven propia, `--pull never`, `ignore` de mayores | `8a66ff5` |
+| IaC | Módulos `network`, `database` y `app` (ECS Fargate, ALB, RDS, ECR, IAM mínimo) | `e5a4c59` |
+| IaC | Raíces `dev`, `prod` y `plan-check` con estado remoto S3 y lockfiles | `260e386` |
+| IaC | `infra/README.md` y validación de Terraform en la skill `validate` | `eb6f2bc` |
 
 ## Features
 
@@ -27,14 +31,20 @@
 |---|---|---|---|
 | 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
 | 001 | CI | Implementada | Build y pruebas, Gitleaks y Trivy (fs e imágenes) con gate CRITICAL, smoke test con Compose, publicación en GHCR sin reconstruir, Dependabot. Pendiente de primera ejecución en GitHub |
-| 002 | IaC AWS | Aprobada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
-| 003 | Seguridad | Pendiente | H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
+| 002 | IaC AWS | Implementada | Terraform validable sin cuenta: VPC en 3 niveles, ECS Fargate + ALB (HTTP) con Service Connect, RDS PostgreSQL 16 con secreto gestionado, ECR, CloudWatch, `dev`/`prod` con estado remoto S3 y raíz `plan-check` |
+| 003 | Seguridad | Pendiente | `VOLUME ["/tmp"]` en ambos Dockerfiles (Fargate), H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |
 | 005 | Recuperación | Pendiente | Backup y restauración de PostgreSQL comprobable, RPO/RTO, rollback, runbook del incidente |
 | 006 | Documentación | Pendiente | README, arquitectura, decisiones, CD propuesto (GitHub Actions + OIDC → ECR → ECS), evidencias |
 
 ## Deuda técnica (fuera de alcance actual)
 
+- IaC: condición `aws:SourceAccount` en la trust policy de los roles de ECS.
+- IaC: `name_prefix` + `create_before_destroy` en el parameter group de RDS y el target group del ALB.
+- IaC: descripción ASCII en la regla de lifecycle de ECR.
+- IaC: logs del proxy de Service Connect en CloudWatch (004).
+- IaC: `validation` que rechace el marcador `image_tag = "sha-0000000"` en `apply`.
+- IaC: job `terraform` en CI y Dependabot `terraform` (propuestos en `infra/README.md`).
 - Caché de Maven con BuildKit y JAR por capas; Maven Wrapper para fijar Maven en CI.
 - `verify-local-stack.sh` puede dejar procesos huérfanos (guarda el PID del subshell).
 - Detalle de vehículo: `finalize` sobre `paramMap` deja la carga activa y no marca OnPush.
