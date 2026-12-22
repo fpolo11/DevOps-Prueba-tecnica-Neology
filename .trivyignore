@@ -1,0 +1,6 @@
+# Excepciones de vulnerabilidades aceptadas. Cada entrada requiere justificación y fecha de expiración.
+
+# spring-webmvc 6.1.14 (Spring Boot 3.3.5): el fix solo existe en Spring Framework 7.0.9, que
+# requiere Spring Boot 4 (actualización mayor fuera del alcance actual).
+# Mitigación: plan de actualización de Spring Boot registrado en spec/roadmap.md.
+CVE-2026-47884 exp:2027-03-31

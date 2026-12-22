@@ -9,7 +9,7 @@
 ## Implementación
 
 - [x] T1 `backend/pom.xml`: `<tomcat.version>10.1.63</tomcat.version>` en `<properties>` (10.1.58 no publicada).
-- [ ] T2 `.trivyignore` (raíz): `CVE-2026-47884` con justificación (fix solo en Spring 7 / Boot 4,
+- [x] T2 `.trivyignore` (raíz): `CVE-2026-47884` con justificación (fix solo en Spring 7 / Boot 4,
   fuera de alcance) y `exp:2027-03-31`.
 - [ ] T3 `ci.yml` job `security`: quitar `env` placeholder; Gitleaks y Trivy por `tag@sha256`;
   `setup-java` + `mvn -B dependency:go-offline`; montaje `.m2:ro` y `--offline-scan`.
@@ -30,8 +30,8 @@
 
 ## Resultados esperados de escaneo
 
-- [ ] T9 Trivy fs gate: 0 CRITICAL con fix (antes de T1: 9; tras T1+T2: 0). Registrar conteo HIGH.
-- [ ] T10 Trivy fs negativo: sin T1 → exit 1.
+- [x] T9 Trivy fs gate: 0 CRITICAL con fix (antes de T1: 9; tras T1+T2: 0). Registrar conteo HIGH.
+- [x] T10 Trivy fs negativo: sin T1 → exit 1.
 - [ ] T11 Gitleaks: `no leaks found` en el historial; negativo con clave falsa en repo temporal → exit 1.
 - [ ] T12 Trivy image backend y frontend: 0 CRITICAL con fix; listar HIGH y CRITICAL sin fix
   (paquetes Alpine) como riesgo residual.
@@ -53,3 +53,5 @@
 | `docker compose logs backend \| grep 'Apache Tomcat'` | `Apache Tomcat/10.1.63` |
 | Trivy fs gate tras T1 | 1 CRITICAL restante: `spring-webmvc` CVE-2026-47884 (se cubre en T2) |
 | Trivy fs con el pom anterior (CA5) | exit 1; 9 CRITICAL de Tomcat |
+| Trivy fs gate con `.trivyignore` (CA4) | exit 0; 0 CRITICAL con fix |
+| Trivy fs reporte HIGH con fix (no bloquea) | `backend/pom.xml`: 20; `frontend/package-lock.json`: 18 (riesgo residual) |
