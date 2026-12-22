@@ -113,7 +113,7 @@ automáticamente un despliegue en dos casos: si sus tareas no quedan sanas (circ
 saltan las alarmas de 5xx o de p95 del ALB durante el despliegue (bloque `alarms`). El rollback
 manual consiste en aplicar el tag anterior, porque los tags de ECR son inmutables. Criterios,
 tiempos, restauración con PITR y respuesta a incidentes: [`docs/runbook.md`](../docs/runbook.md). El CD automatizado (GitHub Actions con OIDC,
-ECR y ECS) se describe en la spec 006.
+ECR y ECS) se describe en [`docs/cd.md`](../docs/cd.md).
 
 **Rotación del secreto de BD:** RDS rota la contraseña en Secrets Manager. Las tareas leen el
 secreto al arrancar, así que después de rotar hay que redesplegar sin reconstruir:

@@ -116,8 +116,10 @@ Para recibir avisos, pasar `-var 'alarm_actions=["<arn-del-tema-sns>"]'`.
 - **Healthchecks:** la readiness (Compose y ECS) y el health check del ALB sacan de servicio una
   tarea enferma, y el circuit breaker de ECS revierte un despliegue que no queda sano. Las alarmas
   de 5xx y p95 del ALB revierten además un despliegue con tareas sanas que da errores.
-- **Prueba sintética:** `scripts/smoke-test.sh` recorre el flujo completo y se puede programar
-  periódicamente contra cada ambiente (propuesta; no está implementado).
+- **Prueba sintética:** la verificación de solo lectura de [`cd.md`](cd.md#pasos) (página y
+  `GET /neo/residentes/pagos`) se puede programar periódicamente contra cada ambiente, por ejemplo
+  con CloudWatch Synthetics (propuesta, no implementada). `scripts/smoke-test.sh` no sirve para eso:
+  escribe datos y usa `/actuator`, que nginx no expone.
 
 Prueba real en local: con PostgreSQL detenido (`docker compose stop database`), una petición
 devolvió 500 a los 30 s (timeout del pool). El mismo `requestId` apareció en dos líneas ERROR del

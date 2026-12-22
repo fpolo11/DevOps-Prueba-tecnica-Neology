@@ -112,8 +112,8 @@ dependen del tamaño de la base y no se han medido.
 
 Se revierte primero y se diagnostica después cuando:
 - el problema empieza durante un despliegue o poco después; y
-- salta `DisponibilidadBurnRateRapido`, `<name>-alb-5xx-rate` o `<name>-alb-latency-p95`, o el
-  smoke test falla contra el ambiente.
+- salta `DisponibilidadBurnRateRapido`, `<name>-alb-5xx-rate` o `<name>-alb-latency-p95`, o falla
+  la verificación de solo lectura contra el ambiente ([`cd.md`](cd.md#pasos), paso 6).
 
 No se revierte cuando el problema ya existía antes del despliegue o es externo, como una caída de
 RDS. Un rollback no arregla eso y añade otro cambio.
@@ -257,15 +257,16 @@ cuadra con que `<name>-alb-unhealthy-hosts` no salte: el fallo está detrás de 
 El incidente se da por cerrado cuando:
 - las conexiones de RDS y del pool vuelven a la línea base;
 - la tasa de errores y el p95 están dentro del SLO y no hay alertas activas;
-- `scripts/smoke-test.sh` pasa contra el ambiente.
+- la verificación de solo lectura de [`cd.md`](cd.md#pasos) pasa contra el ambiente
+  (`smoke-test.sh` es para local y CI: escribe datos y usa `/actuator`, que nginx no expone).
 
 Después se calcula el error budget consumido.
 
 ### Acciones preventivas
 
 - Alarmas de despliegue con rollback en ECS (ya implementadas).
-- Despliegue canary o blue/green para exponer la versión nueva a una parte del tráfico (CD
-  documentado).
+- Despliegue canary o blue/green para exponer la versión nueva a una parte del tráfico
+  ([`cd.md`](cd.md#evolución)).
 - Migraciones versionadas con Flyway, en lugar de `ddl-auto`.
 - `statement_timeout` e `idle_in_transaction_session_timeout` en PostgreSQL, y `maxLifetime` o
   `leakDetectionThreshold` en Hikari.

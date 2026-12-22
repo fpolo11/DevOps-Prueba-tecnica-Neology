@@ -1,5 +1,10 @@
 # Aplicación base — Prueba técnica DevOps Neology
 
+> **Entrega DevOps:** las instrucciones reproducibles, la arquitectura, el CD propuesto, la evidencia
+> y las respuestas a la guía de evaluación están en [`docs/README.md`](docs/README.md). Lo que sigue
+> es la documentación original de la aplicación base. Para el arranque local, usar `docs/README.md`:
+> la contraseña de `.env` es obligatoria y las versiones son Node 22 y npm 11.21.3.
+
 Aplicación funcional de estacionamiento compuesta por un backend en Spring Boot, un frontend en Angular y dos opciones de base de datos:
 
 - **H2 en memoria** para ejecución local rápida.
