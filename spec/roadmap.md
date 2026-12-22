@@ -12,14 +12,14 @@
 | Contenedores | Imágenes base fijadas por digest | `6dce328` |
 | Contenedores | Redes segmentadas, límites, `read_only`, `cap_drop`, puertos en `127.0.0.1` | `77ca8d4` |
 | Contenedores | `stop_grace_period` alineado con el apagado ordenado de Spring | `b457363` |
-| Contenedores | Healthcheck del frontend sobre `127.0.0.1` (regresión de `read_only` con IPv6) | — |
+| Contenedores | Healthcheck del frontend sobre `127.0.0.1` (regresión de `read_only` con IPv6) | `267de95` |
 
 ## Features
 
 | # | Feature | Estado | Alcance principal |
 |---|---|---|---|
-| 000 | Base SDD | En implementación | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
-| 001 | CI | En implementación (sin spec) | Jobs backend, frontend y seguridad iniciados; Tomcat 10.1.58 y `.trivyignore`; imágenes con escaneo y smoke test; publicación con gate en GHCR; Dependabot |
+| 000 | Base SDD | Implementada | `CLAUDE.md`, agentes, skills, permisos y estructura `spec/` |
+| 001 | CI | En implementación | Jobs backend, frontend y seguridad iniciados; Tomcat 10.1.58 y `.trivyignore`; imágenes con escaneo y smoke test; publicación con gate en GHCR; Dependabot |
 | 002 | IaC AWS | Pendiente | Terraform: VPC segmentada, ECS Fargate + ALB, RDS PostgreSQL, Secrets Manager, ECR, CloudWatch, variables `dev`/`prod`, estado remoto S3 |
 | 003 | Seguridad | Pendiente | H2 y su consola fuera de producción, `/actuator` no público, nginx (cabeceras y DNS dinámico), inyección de secretos, tres riesgos documentados |
 | 004 | Observabilidad | Pendiente | Métricas Prometheus, `X-Request-Id` nginx → backend, logs, pool Hikari, SLI/SLO y regla de alerta |

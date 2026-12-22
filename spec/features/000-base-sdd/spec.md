@@ -1,6 +1,6 @@
 # 000 - Base de Spec Driven Development
 
-- **Estado:** En implementación
+- **Estado:** Implementada
 - **Requisito:** PRUEBA_TECNICA.md § Entregables (documentación de arquitectura y decisiones) y
   § Consideraciones de entrega (commits pequeños y comprensibles)
 
@@ -34,13 +34,13 @@ reutilizables y una estructura de specs con backlog.
 
 ## Criterios de aceptación
 
-- [ ] CA1: `CLAUDE.md` existe y tiene menos de 200 líneas — `wc -l CLAUDE.md`.
-- [ ] CA2: los cuatro agentes tienen frontmatter válido con `name` y `description` — `head -5 .claude/agents/*.md`.
-- [ ] CA3: las dos skills tienen frontmatter con `name` y `description` — `head -4 .claude/skills/*/SKILL.md`.
-- [ ] CA4: `.claude/settings.json` es JSON válido — `python3 -m json.tool .claude/settings.json`.
-- [ ] CA5: los archivos personales de Claude están ignorados — `git check-ignore CLAUDE.local.md .claude/settings.local.json`.
-- [ ] CA6: `roadmap.md` refleja los commits ya integrados y el backlog de las áreas pendientes.
-- [ ] CA7: el commit incluye solo archivos de esta feature (sin cambios de CI en curso).
+- [x] CA1: `CLAUDE.md` existe y tiene menos de 200 líneas — `wc -l CLAUDE.md`.
+- [x] CA2: los cuatro agentes tienen frontmatter válido con `name` y `description` — `head -5 .claude/agents/*.md`.
+- [x] CA3: las dos skills tienen frontmatter con `name` y `description` — `head -4 .claude/skills/*/SKILL.md`.
+- [x] CA4: `.claude/settings.json` es JSON válido — `python3 -m json.tool .claude/settings.json`.
+- [x] CA5: los archivos personales de Claude están ignorados — `git check-ignore CLAUDE.local.md .claude/settings.local.json`.
+- [x] CA6: `roadmap.md` refleja los commits ya integrados y el backlog de las áreas pendientes.
+- [x] CA7: el commit incluye solo archivos de esta feature (sin cambios de CI en curso).
 
 ## Riesgos
 
