@@ -119,3 +119,114 @@ jobs:
             -v trivy-cache:/root/.cache "$TRIVY_IMAGE" \
             fs --offline-scan --scanners vuln,misconfig --severity CRITICAL --ignore-unfixed \
             --ignorefile /repo/.trivyignore --exit-code 1 /repo
+
+  images:
+    name: Imágenes - build, escaneo y prueba funcional
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BACKEND_IMAGE: parking-backend:ci
+      FRONTEND_IMAGE: parking-frontend:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Metadatos OCI del backend
+        id: meta-backend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: parking-backend
+          tags: type=raw,value=ci
+
+      - name: Construir imagen del backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          load: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Metadatos OCI del frontend
+        id: meta-frontend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: parking-frontend
+          tags: type=raw,value=ci
+
+      - name: Construir imagen del frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          load: true
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      # Se escanea el mismo tar que se publica, sin montar el socket de Docker.
+      - name: Exportar imágenes a tar
+        run: |
+          IMAGES_DIR="$RUNNER_TEMP/images"
+          echo "IMAGES_DIR=$IMAGES_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$IMAGES_DIR"
+          docker save "$BACKEND_IMAGE" -o "$IMAGES_DIR/backend.tar"
+          docker save "$FRONTEND_IMAGE" -o "$IMAGES_DIR/frontend.tar"
+
+      - name: Trivy - reporte HIGH y CRITICAL de imágenes (no bloquea)
+        run: |
+          for service in backend frontend; do
+            docker run --rm -v "$IMAGES_DIR:/scan:ro" -v "$PWD/.trivyignore:/repo/.trivyignore:ro" \
+              -v trivy-cache:/root/.cache "$TRIVY_IMAGE" \
+              image --input "/scan/$service.tar" --offline-scan --severity HIGH,CRITICAL \
+              --ignorefile /repo/.trivyignore --exit-code 0
+          done
+
+      - name: Trivy - gate CRITICAL con fix disponible en imágenes
+        run: |
+          for service in backend frontend; do
+            docker run --rm -v "$IMAGES_DIR:/scan:ro" -v "$PWD/.trivyignore:/repo/.trivyignore:ro" \
+              -v trivy-cache:/root/.cache "$TRIVY_IMAGE" \
+              image --input "/scan/$service.tar" --offline-scan --severity CRITICAL --ignore-unfixed \
+              --ignorefile /repo/.trivyignore --exit-code 1
+          done
+
+      # Contraseña aleatoria por ejecución: se enmascara antes de usarla y nunca se imprime.
+      - name: Generar .env efímero
+        run: |
+          umask 077
+          db_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$db_password"
+          printf 'POSTGRES_DB=parking\nPOSTGRES_USER=parking\nPOSTGRES_PASSWORD=%s\n' "$db_password" > .env
+
+      - name: Levantar stack con las imágenes escaneadas
+        run: |
+          docker compose config --quiet
+          docker compose up -d --no-build --wait --wait-timeout 180
+
+      - name: Prueba funcional
+        run: ./scripts/smoke-test.sh
+
+      - name: Logs del stack
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=200
+
+      # down -v solo en el runner efímero de CI: nunca en entornos con datos.
+      - name: Detener stack
+        if: always()
+        run: docker compose down -v --remove-orphans
+
+      - name: Guardar imágenes escaneadas
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images/
+          retention-days: 1
+          if-no-files-found: error

@@ -19,7 +19,7 @@
   (`parking-backend:local`, `parking-frontend:local`).
 - [x] T4c `frontend/Dockerfile`: base `nginx-unprivileged:1.31.7-alpine@sha256` y parche
   `brotli-libs>=1.2.1-r0`; versión de nginx en `CLAUDE.md` y `spec/roadmap.md`.
-- [ ] T5 `ci.yml` job `images`: Buildx + caché `gha`, `load: true`, labels OCI, `docker save` a
+- [x] T5 `ci.yml` job `images`: Buildx + caché `gha`, `load: true`, labels OCI, `docker save` a
   `$RUNNER_TEMP` + `trivy image --input` (reporte + gate), tar como artifact (1 día), `.env`
   aleatorio enmascarado, `compose up --no-build --wait --wait-timeout 180`, smoke test, logs en
   fallo, `down -v` siempre; `timeout-minutes: 25`.
@@ -35,7 +35,7 @@
 - [x] T9 Trivy fs gate: 0 CRITICAL con fix (antes de T1: 9; tras T1+T2: 0). Registrar conteo HIGH.
 - [x] T10 Trivy fs negativo: sin T1 → exit 1.
 - [x] T11 Gitleaks: `no leaks found` en el historial; negativo con clave falsa en repo temporal → exit 1.
-- [ ] T12 Trivy image backend y frontend: 0 CRITICAL con fix; listar HIGH y CRITICAL sin fix
+- [x] T12 Trivy image backend y frontend: 0 CRITICAL con fix; listar HIGH y CRITICAL sin fix
   (paquetes Alpine) como riesgo residual.
 
 ## Validación
@@ -67,3 +67,8 @@
 | Job `security` simulado en clon limpio (T3): Gitleaks | `no leaks found`, exit 0 |
 | Job `security` simulado: `dependency:go-offline` + Trivy fs `--offline-scan` | reporte exit 0 (HIGH: pom 20, lock 18; misconfig Dockerfiles 0); gate exit 0 |
 | Gitleaks negativo (T11): repo temporal con clave AWS falsa | `leaks found: 1`, exit 1 |
+| actionlint tras el job `images` | exit 0; CA2 y CA12 sin coincidencias; `compose config` solo con `--quiet` |
+| Job `images` simulado en clon limpio (T5): build `:ci`, `docker save`, gate Trivy por tar | backend exit 0, frontend exit 0 |
+| `.env` efímero (`umask 077`, `openssl rand`) + `up --no-build --wait --wait-timeout 180` + smoke (CA9) | `.env` con permisos 600; 3 servicios healthy con imágenes `:ci`; `SMOKE TEST CORRECTO` |
+| `docker compose config --quiet` sin `.env` (CA9) | falla: `required variable POSTGRES_PASSWORD is missing a value` |
+| Trivy image riesgo residual (T12) | backend: 38 HIGH con fix; frontend: 32 HIGH con fix; 0 CRITICAL (con o sin fix) |
